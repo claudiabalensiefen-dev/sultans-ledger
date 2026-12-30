@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - night1
   workflow_dispatch:
 
 permissions:
@@ -29,6 +30,12 @@ jobs:
           java-version: 21
           distribution: temurin
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 36
+        run: sdkmanager "platforms;android-36" "build-tools;35.0.0"
+
       - name: Install dependencies
         run: npm ci
 
@@ -42,7 +49,7 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Stage APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk the-sultans-ledger-night1.apk
@@ -61,6 +68,6 @@ jobs:
             gh release upload latest-apk the-sultans-ledger-night1.apk --clobber
           else
             gh release create latest-apk the-sultans-ledger-night1.apk \
-              --title "The Sultan's Ledger — Latest APK" \
-              --notes "Automated debug APK build from main."
+              --title "The Sultan's Ledger — Night 1 APK" \
+              --notes "Automated debug APK build from ${{ github.ref_name }}."
           fi
