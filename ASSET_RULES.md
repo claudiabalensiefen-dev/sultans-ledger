@@ -18,17 +18,32 @@ These rules apply whenever this project needs images, icons, UI frames, textures
 | RPG Audio (doors, metal, paper, clicks) | `https://kenney.nl/assets/rpg-audio` | CC0 1.0 | Extract `.zip` link & `curl -L` (or verified unmodified CC0 GitHub mirror w/ `License.txt`) |
 | Stone walls, aged wood, leather textures | `https://api.polyhaven.com/assets?t=textures` | CC0 1.0 | Keyless REST API with `-H "User-Agent: DarkMedievalGameAgent/1.0"` |
 
+### EK GITHUB DEPOLARI (Ticari Kullanıma Tam Açık — MIT / Apache 2.0 / SIL OFL)
+- **Duotone ve Arayüz İkonları (`MIT`):** `https://github.com/phosphor-icons/core` (SVG dosyaları `assets/` altındadır)
+- **Geniş İkon Arşivi (`Apache 2.0`):** `https://github.com/Templarian/MaterialDesign` (SVG dosyaları `svg/` altındadır)
+- **Çizgili/Dolgulu Arayüz İkonları (`Apache 2.0`):** `https://github.com/remix-design/RemixIcon` (SVG dosyaları `icons/` altındadır)
+- **Sistem ve Buton İkonları (`MIT`):** `https://github.com/twbs/icons` (SVG dosyaları `icons/` altındadır)
+- **Başlık Fontu — Cormorant Garamond (`SIL OFL`):** `https://github.com/CatharsisFonts/Cormorant`
+- **Diyalog & Defter Fontu — EB Garamond Güncel (`SIL OFL`):** `https://github.com/octaviopardo/EBGaramond12`
+
+### EKLEME VE İNDİRME KURALLARI
+- Bu depoları **asla** komple `git clone` ile indirme.
+- Tekil dosya çekmeden önce linki ezbere tahmin edip 404 alma; gerekirse repo dosya ağacını kontrol edip kesin yolu doğrula, ardından sadece gereken tekil `.svg`, `.ttf` veya `.otf` dosyasını `https://raw.githubusercontent.com/...` üzerinden `curl -L` ile yerel `public/assets/` klasörüne (`public/assets/icons/` veya `public/assets/fonts/`) indir.
+- İndirilen fontların Türkçe karakterleri (`Ğ, ğ, Ş, ş, İ, ı, Ç, ç, Ö, ö, Ü, ü`) sorunsuz desteklediğini doğrula ve **dış CDN linki kullanma**.
+- Bu depolardan herhangi bir dosya projeye eklendiğinde repo adını ve lisansını (`MIT` / `Apache 2.0` / `SIL OFL`) otomatik olarak `CREDITS.md` dosyasına ekle.
+
 ## 3. Directory Layout (Vite + Capacitor Root Mapping)
 Vite serves `public/` at the application web root (`assets/...` resolves to `public/assets/...` in both dev, `dist/`, and Capacitor Android builds):
 - `public/assets/ui/` — UI frames, 9-slice borders, dividers
 - `public/assets/icons/` — Transparent white tintable SVG icons
+- `public/assets/fonts/` — Local self-hosted `.ttf` / `.otf` fonts (zero external CDN)
 - `public/assets/textures/` — Seamless stone, wood, leather, and parchment textures
 - `public/assets/audio/` — Audio effects and ambience clips
 - `public/assets/portraits/` — Character portraits (`safiye.png`, etc.)
 
 ## 4. License Control & Automatic Attribution
-- Accept **CC0** or **CC-BY** assets only. **NEVER** accept Non-Commercial (`NC`) or unclear-license files.
-- Automatically record every CC-BY asset in `/CREDITS.md`.
+- Accept **CC0**, **CC-BY**, **MIT**, **Apache 2.0**, or **SIL OFL** assets only. **NEVER** accept **GPL**, **LGPL**, **AGPL**, **CC-BY-SA**, **NC (Non-Commercial)**, or unclear-license files.
+- Automatically record every CC-BY asset and every file taken from the extra GitHub repositories above (with repo name and license: `MIT` / `Apache 2.0` / `SIL OFL`) in `/CREDITS.md`.
 - For every icon copied from `game-icons/icons`, record its subfolder author in `CREDITS.md` using the exact format:
   - `Icons made by {author} (game-icons.net)`
 

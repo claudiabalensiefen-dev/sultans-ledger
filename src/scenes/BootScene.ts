@@ -13,6 +13,7 @@ import {
   createGameText,
 } from '../game/Theme';
 import { generateProceduralTextures } from '../game/ProceduralArt';
+import { updateService } from '../game/UpdateService';
 
 const FONT_TIMEOUT_MS = 2500;
 
@@ -62,7 +63,7 @@ async function waitForFontsWithTimeout(): Promise<void> {
 }
 
 export class BootScene extends Phaser.Scene {
-  private safiyeLoaded = false;
+  private loadedPortraits = new Set<string>();
 
   constructor() {
     super({ key: 'BootScene' });
@@ -123,19 +124,23 @@ export class BootScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setAlpha(0.65);
 
-    this.safiyeLoaded = false;
+    this.loadedPortraits.clear();
+    const portraitKeys = new Set(NIGHT_1.visitors.map((v) => v.portraitKey));
+
     this.load.on('progress', updateProgress);
     this.load.on('loaderror', (fileObj: Phaser.Loader.File) => {
-      if (fileObj.key === 'portrait_safiye') {
-        this.safiyeLoaded = false;
+      if (portraitKeys.has(fileObj.key)) {
+        this.loadedPortraits.delete(fileObj.key);
       }
     });
-    this.load.on('filecomplete-image-portrait_safiye', () => {
-      this.safiyeLoaded = true;
-    });
 
-    // Optional external portrait; missing file silently falls back to procedural engraving.
-    this.load.image('portrait_safiye', 'assets/portraits/safiye.png');
+    // Optional external portraits; any missing file silently falls back to procedural engraving.
+    for (const visitor of NIGHT_1.visitors) {
+      this.load.on(`filecomplete-image-${visitor.portraitKey}`, () => {
+        this.loadedPortraits.add(visitor.portraitKey);
+      });
+      this.load.image(visitor.portraitKey, visitor.portraitUrl);
+    }
 
     // CC0 Kenney Fantasy UI Borders (1.0)
     this.load.image('ui_border_ornate', 'assets/ui/panel-border-003.png');
@@ -159,6 +164,8 @@ export class BootScene extends Phaser.Scene {
     this.load.svg('icon_eye', 'assets/icons/all-seeing-eye.svg', iconSize);
     this.load.svg('icon_sound_on', 'assets/icons/sound-on.svg', iconSize);
     this.load.svg('icon_sound_off', 'assets/icons/sound-off.svg', iconSize);
+    this.load.svg('icon_update_download', 'assets/icons/cloud-arrow-down.svg', iconSize);
+    this.load.svg('icon_update_check', 'assets/icons/arrow-clockwise.svg', iconSize);
   }
 
   create(): void {
@@ -170,9 +177,21 @@ export class BootScene extends Phaser.Scene {
       this.registry.set('engine', new LedgerEngine(NIGHT_1, 'en'));
     }
 
-    const hasValidSafiye = this.safiyeLoaded && isLoadedPortraitValid(this, 'portrait_safiye');
-    if (!hasValidSafiye && this.textures.exists('portrait_safiye')) {
-      this.textures.remove('portrait_safiye');
+    const skipPortraitFallbacks: Partial<
+      Record<'portrait_leyla' | 'portrait_dilruba' | 'portrait_mihrimah' | 'portrait_safiye', boolean>
+    > = {};
+
+    for (const key of [
+      'portrait_leyla',
+      'portrait_dilruba',
+      'portrait_mihrimah',
+      'portrait_safiye',
+    ] as const) {
+      const hasValid = this.loadedPortraits.has(key) && isLoadedPortraitValid(this, key);
+      if (!hasValid && this.textures.exists(key)) {
+        this.textures.remove(key);
+      }
+      skipPortraitFallbacks[key] = hasValid;
     }
 
     const hasSealIcons =
@@ -181,11 +200,14 @@ export class BootScene extends Phaser.Scene {
       this.textures.exists('icon_seal_guards');
 
     generateProceduralTextures(this, {
-      skipSafiyeFallback: hasValidSafiye,
+      skipSafiyeFallback: skipPortraitFallbacks.portrait_safiye,
+      skipPortraitFallbacks,
       skipSealEmblems: hasSealIcons,
     });
 
     await waitForFontsWithTimeout();
+
+    void updateService.checkForUpdate();
 
     if (!this.sys.isActive()) {
       return;

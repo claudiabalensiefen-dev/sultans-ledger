@@ -14,12 +14,14 @@ import {
   GAME_WIDTH,
   MAHOGANY_HEX,
   PALETTE,
+  RUBY_HEX,
   SHADOW_HEX,
   addSymmetricDivider,
   addUiFrame,
   createArchMask,
   createGameText,
 } from '../game/Theme';
+import { updateService, type UpdateSnapshot } from '../game/UpdateService';
 
 interface RainDrop {
   x: number;
@@ -38,6 +40,14 @@ export class TitleScene extends Phaser.Scene {
   private enText!: Phaser.GameObjects.Text;
   private trText!: Phaser.GameObjects.Text;
   private langPillBg!: Phaser.GameObjects.Graphics;
+  private updateBg!: Phaser.GameObjects.Graphics;
+  private updateFrame!: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Graphics;
+  private updateIcon: Phaser.GameObjects.Image | null = null;
+  private updateText!: Phaser.GameObjects.Text;
+  private updateDot!: Phaser.GameObjects.Graphics;
+  private updatePulseTween: Phaser.Tweens.Tween | null = null;
+  private updateDownloadingFlash = false;
+  private unsubscribeUpdate: (() => void) | null = null;
   private lanternGlow!: Phaser.GameObjects.Image;
   private sealContainer!: Phaser.GameObjects.Container;
   private sealHalo!: Phaser.GameObjects.Image;
@@ -145,24 +155,51 @@ export class TitleScene extends Phaser.Scene {
       fontFamily: DISPLAY_FONT,
       fontSize: '12px',
       color: PALETTE.PARCHMENT_EDGE,
-    }).setOrigin(0.5);
+    })
+      .setOrigin(0.5)
+      .setDepth(3);
     const sep = createGameText(this, GAME_WIDTH - 58, 29, '|', {
       fontFamily: DISPLAY_FONT,
       fontSize: '11px',
       color: PALETTE.BRASS,
     })
       .setOrigin(0.5)
-      .setAlpha(0.7);
+      .setAlpha(0.7)
+      .setDepth(3);
     void sep;
 
     const enHit = this.add
       .zone(GAME_WIDTH - 76, 30, 36, 34)
-      .setInteractive({ useHandCursor: true });
+      .setInteractive({ useHandCursor: true })
+      .setDepth(4);
     enHit.on('pointerdown', () => this.switchLanguage('en'));
+
+    // Diegetic top-left GitHub APK update pill (x: 20..162, y: 16..44)
+    this.updateBg = this.add.graphics().setDepth(1);
+    this.updateFrame = addUiFrame(this, 91, 30, 142, 28, 'ui_border_compact', 10, BRASS_HEX, 0.72, 2);
+    this.updateIcon = this.textures.exists('icon_update_check')
+      ? this.add.image(36, 30, 'icon_update_check').setDisplaySize(14, 14).setTint(BRASS_HEX).setDepth(3)
+      : null;
+    this.updateText = createGameText(this, this.updateIcon ? 98 : 91, 30, '', {
+      fontFamily: DISPLAY_FONT,
+      fontStyle: 'bold',
+      fontSize: '10px',
+      color: PALETTE.PARCHMENT_EDGE,
+      letterSpacing: 0.7,
+    })
+      .setOrigin(0.5)
+      .setDepth(3);
+    this.updateDot = this.add.graphics().setDepth(4);
+    const updateHit = this.add
+      .zone(91, 30, 142, 34)
+      .setInteractive({ useHandCursor: true })
+      .setDepth(4);
+    updateHit.on('pointerdown', () => this.handleUpdateTap());
 
     const trHit = this.add
       .zone(GAME_WIDTH - 40, 30, 36, 34)
-      .setInteractive({ useHandCursor: true });
+      .setInteractive({ useHandCursor: true })
+      .setDepth(4);
     trHit.on('pointerdown', () => this.switchLanguage('tr'));
 
     // Main title & subtitle centered inside the shadowed Ottoman arch
@@ -288,6 +325,10 @@ export class TitleScene extends Phaser.Scene {
 
     this.events.once('shutdown', this.handleShutdown, this);
     this.refreshLocale();
+    this.unsubscribeUpdate = updateService.subscribe((snap) => {
+      if (!this.sys.isActive()) return;
+      this.renderUpdatePill(snap);
+    });
   }
 
   update(time: number, delta: number): void {
@@ -336,6 +377,103 @@ export class TitleScene extends Phaser.Scene {
     this.refreshLocale();
   }
 
+  private handleUpdateTap(): void {
+    soundEngine.unlock();
+    const snap = updateService.getSnapshot();
+    if (snap.status === 'available') {
+      soundEngine.playSealThump();
+      this.updateDownloadingFlash = true;
+      this.renderUpdatePill(snap);
+      updateService.openApkDownload();
+      this.time.delayedCall(1500, () => {
+        if (!this.sys.isActive()) return;
+        this.updateDownloadingFlash = false;
+        this.renderUpdatePill(updateService.getSnapshot());
+      });
+      return;
+    }
+
+    soundEngine.playParchment();
+    void updateService.checkForUpdate(true);
+  }
+
+  private renderUpdatePill(snap: UpdateSnapshot): void {
+    const lang = this.engine.getState().language;
+    const isAvailable = snap.status === 'available';
+
+    if (this.updatePulseTween) {
+      this.updatePulseTween.stop();
+      this.updatePulseTween = null;
+      this.updateDot.setAlpha(1);
+    }
+
+    this.updateBg.clear();
+    this.updateDot.clear();
+
+    if (isAvailable) {
+      this.updateBg.fillStyle(RUBY_HEX, 0.95);
+      this.updateBg.fillRoundedRect(20, 16, 142, 28, 3);
+      if (this.updateFrame instanceof Phaser.GameObjects.NineSlice) {
+        this.updateFrame.setTint(0xf5d78e).setAlpha(0.95);
+      } else {
+        this.updateFrame.clear();
+        this.updateFrame.lineStyle(1.4, 0xf5d78e, 0.95);
+        this.updateFrame.strokeRoundedRect(20, 16, 142, 28, 3);
+      }
+      if (this.updateIcon) {
+        const dlKey = this.textures.exists('icon_update_download')
+          ? 'icon_update_download'
+          : 'icon_update_check';
+        this.updateIcon.setTexture(dlKey).setTint(0xf5d78e).setAlpha(1);
+      }
+      this.updateText
+        .setText(t(lang, this.updateDownloadingFlash ? 'ui.update_downloading' : 'ui.update_available'))
+        .setColor('#F5D78E');
+
+      this.updateDot.fillStyle(AMBER_HEX, 1);
+      this.updateDot.fillCircle(156, 20, 4.5);
+      this.updatePulseTween = this.tweens.add({
+        targets: this.updateDot,
+        alpha: { from: 0.35, to: 1 },
+        duration: 620,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+      return;
+    }
+
+    this.updateBg.fillStyle(MAHOGANY_HEX, 0.86);
+    this.updateBg.fillRoundedRect(20, 16, 142, 28, 3);
+    if (this.updateFrame instanceof Phaser.GameObjects.NineSlice) {
+      this.updateFrame.setTint(BRASS_HEX).setAlpha(0.72);
+    } else {
+      this.updateFrame.clear();
+      this.updateFrame.lineStyle(1, BRASS_HEX, 0.72);
+      this.updateFrame.strokeRoundedRect(20, 16, 142, 28, 3);
+    }
+    if (this.updateIcon) {
+      const checkKey = this.textures.exists('icon_update_check')
+        ? 'icon_update_check'
+        : 'icon_update_download';
+      this.updateIcon.setTexture(checkKey).setTint(BRASS_HEX).setAlpha(0.88);
+    }
+
+    const verPrefix = snap.localBuildNumber > 0 ? `v1.${snap.localBuildNumber} · ` : '';
+    const statusKey =
+      snap.status === 'checking'
+        ? 'ui.update_checking'
+        : snap.status === 'offline'
+          ? 'ui.update_offline'
+          : 'ui.update_current';
+    const label =
+      snap.status === 'checking' || snap.status === 'offline'
+        ? t(lang, statusKey)
+        : `${verPrefix}${t(lang, statusKey)}`;
+
+    this.updateText.setText(label).setColor(PALETTE.PARCHMENT_EDGE);
+  }
+
   private refreshLocale(): void {
     const lang = this.engine.getState().language;
     this.titleText.setText(t(lang, 'app.title'));
@@ -354,9 +492,19 @@ export class TitleScene extends Phaser.Scene {
       this.enText.setColor(PALETTE.PARCHMENT_EDGE);
       this.trText.setColor(PALETTE.AMBER);
     }
+
+    this.renderUpdatePill(updateService.getSnapshot());
   }
 
   private handleShutdown(): void {
+    if (this.unsubscribeUpdate) {
+      this.unsubscribeUpdate();
+      this.unsubscribeUpdate = null;
+    }
+    if (this.updatePulseTween) {
+      this.updatePulseTween.stop();
+      this.updatePulseTween = null;
+    }
     this.tweens.killAll();
     this.dustEmitter.destroy();
     const maskGfx = this.archMask.geometryMask;

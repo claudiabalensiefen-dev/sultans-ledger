@@ -11,6 +11,9 @@ import {
 
 export interface ProceduralArtOptions {
   skipSafiyeFallback?: boolean;
+  skipPortraitFallbacks?: Partial<
+    Record<'portrait_leyla' | 'portrait_dilruba' | 'portrait_mihrimah' | 'portrait_safiye', boolean>
+  >;
   skipSealEmblems?: boolean;
 }
 
@@ -2048,11 +2051,17 @@ export function generateProceduralTextures(
   );
   makeCanvasTexture(scene, 'seal_begin', GRAND_SEAL_SIZE, GRAND_SEAL_SIZE, drawSealBegin);
   makeCanvasTexture(scene, 'ledger_book_icon', 104, 106, drawLedgerBookIcon);
-  makeCanvasTexture(scene, 'portrait_leyla', PORTRAIT_W, PORTRAIT_H, drawLeylaPortrait);
-  makeCanvasTexture(scene, 'portrait_dilruba', PORTRAIT_W, PORTRAIT_H, drawDilrubaPortrait);
-  makeCanvasTexture(scene, 'portrait_mihrimah', PORTRAIT_W, PORTRAIT_H, drawMihrimahPortrait);
-
-  if (!options?.skipSafiyeFallback) {
+  const skipMap = options?.skipPortraitFallbacks;
+  if (!skipMap?.portrait_leyla) {
+    makeCanvasTexture(scene, 'portrait_leyla', PORTRAIT_W, PORTRAIT_H, drawLeylaPortrait);
+  }
+  if (!skipMap?.portrait_dilruba) {
+    makeCanvasTexture(scene, 'portrait_dilruba', PORTRAIT_W, PORTRAIT_H, drawDilrubaPortrait);
+  }
+  if (!skipMap?.portrait_mihrimah) {
+    makeCanvasTexture(scene, 'portrait_mihrimah', PORTRAIT_W, PORTRAIT_H, drawMihrimahPortrait);
+  }
+  if (!options?.skipSafiyeFallback && !skipMap?.portrait_safiye) {
     makeCanvasTexture(scene, 'portrait_safiye', PORTRAIT_W, PORTRAIT_H, drawSafiyePortraitFallback);
   }
 }

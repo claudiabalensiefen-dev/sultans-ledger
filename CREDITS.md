@@ -32,3 +32,11 @@ Modification note: Opaque black `512×512` background path (`<path d="M0 0h512v5
     - `public/assets/ui/panel-border-030.png`
     - `public/assets/ui/divider-000.png`
     - `public/assets/ui/divider-004.png`
+
+## Extra Open-Source Icons — MIT
+- **Bootstrap Icons (`twbs/icons`)** (`https://github.com/twbs/icons`)
+  - License: MIT License (`https://opensource.org/licenses/MIT`)
+  - Modification note: Replaced `fill="currentColor"` with `fill="#fff"` for WebGL tinting in Phaser.
+  - Files:
+    - `public/assets/icons/cloud-arrow-down.svg` (from `icons/cloud-arrow-down.svg`)
+    - `public/assets/icons/arrow-clockwise.svg` (from `icons/arrow-clockwise.svg`)

@@ -10,6 +10,7 @@ import { t } from '../data/locales';
 import { NIGHT_1 } from '../data/nights/night1';
 import { soundEngine } from '../audio/SoundEngine';
 import { LanternSystem } from '../game/LanternSystem';
+import { updateService, type UpdateSnapshot } from '../game/UpdateService';
 import {
   ACTION_BAND,
   AMBER_HEX,
@@ -78,6 +79,12 @@ export class ChamberScene extends Phaser.Scene {
   private caughtLabel!: Phaser.GameObjects.Text;
   private caughtValue!: Phaser.GameObjects.Text;
   private statusPipsGraphics!: Phaser.GameObjects.Graphics;
+  private updateContainer!: Phaser.GameObjects.Container;
+  private updateText!: Phaser.GameObjects.Text;
+  private updateHit!: Phaser.GameObjects.Zone;
+  private updatePulseTween: Phaser.Tweens.Tween | null = null;
+  private updateDownloadingFlash = false;
+  private unsubscribeUpdate: (() => void) | null = null;
 
   // Stage & portrait
   private portraitSprite: Phaser.GameObjects.Image | null = null;
@@ -345,6 +352,58 @@ export class ChamberScene extends Phaser.Scene {
       .setDepth(31);
 
     this.statusPipsGraphics = this.add.graphics().setDepth(31);
+
+    // Compact pulsing update badge in open header gap (x: 274..374, y: 7..31), shown only when available
+    const badgeBg = this.add.graphics();
+    badgeBg.fillStyle(RUBY_HEX, 0.96);
+    badgeBg.fillRoundedRect(-50, -12, 100, 24, 3);
+    const badgeFrame = this.textures.exists('ui_border_compact')
+      ? this.add
+          .nineslice(0, 0, 'ui_border_compact', undefined, 100, 24, 10, 10, 10, 10)
+          .setTint(0xf5d78e)
+          .setAlpha(0.95)
+      : (() => {
+          const g = this.add.graphics();
+          g.lineStyle(1.2, 0xf5d78e, 0.95);
+          g.strokeRoundedRect(-50, -12, 100, 24, 3);
+          return g;
+        })();
+    const parts: Phaser.GameObjects.GameObject[] = [badgeBg, badgeFrame];
+    if (this.textures.exists('icon_update_download')) {
+      parts.push(
+        this.add
+          .image(-36, 0, 'icon_update_download')
+          .setDisplaySize(13, 13)
+          .setTint(0xf5d78e),
+      );
+    }
+    this.updateText = createGameText(
+      this,
+      this.textures.exists('icon_update_download') ? 8 : 0,
+      0,
+      '',
+      {
+        fontFamily: DISPLAY_FONT,
+        fontStyle: 'bold',
+        fontSize: '9.5px',
+        color: '#F5D78E',
+        letterSpacing: 0.6,
+      },
+    ).setOrigin(0.5);
+    parts.push(this.updateText);
+
+    this.updateContainer = this.add.container(324, 19, parts).setDepth(31).setVisible(false);
+    this.updateHit = this.add
+      .zone(324, 19, 100, 28)
+      .setInteractive({ useHandCursor: true })
+      .setDepth(32)
+      .setVisible(false);
+    this.updateHit.on('pointerdown', () => this.handleUpdateTap());
+
+    this.unsubscribeUpdate = updateService.subscribe((snap) => {
+      if (!this.sys.isActive()) return;
+      this.refreshUpdateBadge(snap);
+    });
   }
 
   private buildStageChrome(): void {
@@ -1149,6 +1208,63 @@ export class ChamberScene extends Phaser.Scene {
     this.statusPipsGraphics.clear();
     this.drawDiamondPipPair(316, 54, state.unrest, RUBY_HEX);
     this.drawDiamondPipPair(405, 54, state.threat, POISON_HEX);
+
+    this.refreshUpdateBadge(updateService.getSnapshot());
+  }
+
+  private handleUpdateTap(): void {
+    if (this.ledgerOpen || this.resolvingVerdict) {
+      return;
+    }
+    const snap = updateService.getSnapshot();
+    if (snap.status !== 'available') {
+      return;
+    }
+    soundEngine.unlock();
+    soundEngine.playSealThump();
+    this.updateDownloadingFlash = true;
+    this.refreshUpdateBadge(snap);
+    updateService.openApkDownload();
+    this.time.delayedCall(1500, () => {
+      if (!this.sys.isActive()) return;
+      this.updateDownloadingFlash = false;
+      this.refreshUpdateBadge(updateService.getSnapshot());
+    });
+  }
+
+  private refreshUpdateBadge(snap: UpdateSnapshot): void {
+    if (!this.updateContainer || !this.updateHit || !this.updateText) {
+      return;
+    }
+    const show = snap.status === 'available';
+    this.updateContainer.setVisible(show);
+    this.updateHit.setVisible(show);
+
+    if (this.updatePulseTween) {
+      this.updatePulseTween.stop();
+      this.updatePulseTween = null;
+      this.updateContainer.setAlpha(1).setScale(1);
+    }
+
+    if (!show) {
+      this.updateHit.disableInteractive();
+      return;
+    }
+
+    const lang = this.engine.getState().language;
+    this.updateText.setText(
+      t(lang, this.updateDownloadingFlash ? 'ui.update_downloading' : 'ui.update_available'),
+    );
+    this.updateHit.setInteractive({ useHandCursor: true });
+    this.updatePulseTween = this.tweens.add({
+      targets: this.updateContainer,
+      alpha: { from: 0.78, to: 1 },
+      scale: { from: 0.97, to: 1.03 },
+      duration: 740,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
   }
 
   private drawDiamondPipPair(centerX: number, centerY: number, count: number, fillHex: number): void {
@@ -1428,6 +1544,15 @@ export class ChamberScene extends Phaser.Scene {
     this.input.off('pointermove', this.handleGlobalPointerMove, this);
     this.events.off('ledger-closed', this.handleLedgerClosed, this);
     this.events.off('language-changed', this.handleLanguageChanged, this);
+
+    if (this.unsubscribeUpdate) {
+      this.unsubscribeUpdate();
+      this.unsubscribeUpdate = null;
+    }
+    if (this.updatePulseTween) {
+      this.updatePulseTween.stop();
+      this.updatePulseTween = null;
+    }
 
     this.tweens.killAll();
     this.lantern.destroy();
