@@ -16,6 +16,8 @@ import {
   POISON_HEX,
   RUBY_HEX,
   SHADOW_HEX,
+  addSymmetricDivider,
+  addUiFrame,
   createGameText,
 } from '../game/Theme';
 
@@ -75,6 +77,7 @@ export class EndingScene extends Phaser.Scene {
     // Darkened stone chamber + full parchment Dawn Report folio
     this.add.image(0, 0, 'chamber_bg').setOrigin(0, 0).setTint(0x5d524c);
     this.add.image(GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5, 'parchment_bg');
+    addUiFrame(this, GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5, 468, 864, 'ui_border_ornate', 16, INK_FADED_HEX, 0.58, 2);
 
     // Header bar (y: 58..88)
     this.headerLabel = createGameText(this, 52, 62, '', {
@@ -83,32 +86,41 @@ export class EndingScene extends Phaser.Scene {
       fontSize: '12px',
       color: PALETTE.INK_FADED,
       letterSpacing: 2,
-    });
+    }).setDepth(3);
 
-    this.langBg = this.add.graphics();
+    this.langBg = this.add.graphics().setDepth(2);
+    addUiFrame(this, 455, 70, 66, 28, 'ui_border_compact', 10, INK_FADED_HEX, 0.72, 3);
     this.enText = createGameText(this, 439, 70, 'EN', {
       fontFamily: DISPLAY_FONT,
       fontSize: '10px',
       color: PALETTE.RUBY,
-    }).setOrigin(0.5);
+    })
+      .setOrigin(0.5)
+      .setDepth(4);
     this.trText = createGameText(this, 471, 70, 'TR', {
       fontFamily: DISPLAY_FONT,
       fontSize: '10px',
       color: PALETTE.INK_FADED,
-    }).setOrigin(0.5);
+    })
+      .setOrigin(0.5)
+      .setDepth(4);
     createGameText(this, 455, 69, '|', {
       fontFamily: DISPLAY_FONT,
       fontSize: '10px',
       color: PALETTE.INK_FADED,
-    }).setOrigin(0.5);
+    })
+      .setOrigin(0.5)
+      .setDepth(4);
 
     this.add
       .zone(439, 70, 32, 28)
       .setInteractive({ useHandCursor: true })
+      .setDepth(5)
       .on('pointerdown', () => this.switchLanguage('en'));
     this.add
       .zone(471, 70, 32, 28)
       .setInteractive({ useHandCursor: true })
+      .setDepth(5)
       .on('pointerdown', () => this.switchLanguage('tr'));
 
     // Ending title & narrative body
@@ -120,7 +132,9 @@ export class EndingScene extends Phaser.Scene {
       align: 'center',
       wordWrap: { width: 424 },
       letterSpacing: 1.5,
-    }).setOrigin(0.5);
+    })
+      .setOrigin(0.5)
+      .setDepth(3);
 
     this.endingBody = createGameText(this, GAME_WIDTH * 0.5, 158, '', {
       fontFamily: BODY_FONT,
@@ -130,15 +144,26 @@ export class EndingScene extends Phaser.Scene {
       align: 'center',
       wordWrap: { width: 424 },
       lineSpacing: 3,
-    }).setOrigin(0.5);
+    })
+      .setOrigin(0.5)
+      .setDepth(3);
 
-    // Master Inquisitor double-ribbon crimson-gold badge
-    this.masterBadgeContainer = this.add.container(GAME_WIDTH * 0.5, 208);
+    // Master Inquisitor double-ribbon crimson-gold badge with twin eye emblems
+    this.masterBadgeContainer = this.add.container(GAME_WIDTH * 0.5, 208).setDepth(4);
     const badgeBg = this.add.graphics();
     badgeBg.fillStyle(RUBY_HEX, 0.96);
     badgeBg.fillRoundedRect(-124, -14, 248, 28, 3);
-    badgeBg.lineStyle(1.4, AMBER_HEX, 0.95);
-    badgeBg.strokeRoundedRect(-124, -14, 248, 28, 3);
+    const badgeFrame = this.textures.exists('ui_border_compact')
+      ? this.add
+          .nineslice(0, 0, 'ui_border_compact', undefined, 248, 28, 10, 10, 10, 10)
+          .setTint(AMBER_HEX)
+          .setAlpha(0.95)
+      : (() => {
+          const g = this.add.graphics();
+          g.lineStyle(1.4, AMBER_HEX, 0.95);
+          g.strokeRoundedRect(-124, -14, 248, 28, 3);
+          return g;
+        })();
     this.masterBadgeText = createGameText(this, 0, 0, '', {
       fontFamily: DISPLAY_FONT,
       fontStyle: 'bold',
@@ -146,19 +171,25 @@ export class EndingScene extends Phaser.Scene {
       color: '#F5D68E',
       letterSpacing: 2,
     }).setOrigin(0.5);
-    this.masterBadgeContainer.add([badgeBg, this.masterBadgeText]);
+    const badgeChildren: Phaser.GameObjects.GameObject[] = [badgeBg, badgeFrame, this.masterBadgeText];
+    if (this.textures.exists('icon_eye')) {
+      badgeChildren.push(
+        this.add.image(-106, 0, 'icon_eye').setDisplaySize(14, 14).setTint(0xf5d68e),
+        this.add.image(106, 0, 'icon_eye').setDisplaySize(14, 14).setTint(0xf5d68e),
+      );
+    }
+    this.masterBadgeContainer.add(badgeChildren);
 
-    // 4-column stat box (y: 232..294)
-    const statBox = this.add.graphics();
+    // 4-column stat box (y: 232..292)
+    const statBox = this.add.graphics().setDepth(2);
     statBox.fillStyle(0xc9b288, 0.65);
     statBox.fillRoundedRect(52, 232, 436, 60, 4);
-    statBox.lineStyle(1.1, INK_FADED_HEX, 0.55);
-    statBox.strokeRoundedRect(52, 232, 436, 60, 4);
     for (let i = 1; i < 4; i++) {
       const sx = 52 + (436 / 4) * i;
       statBox.lineStyle(0.8, INK_FADED_HEX, 0.32);
       statBox.lineBetween(sx, 240, sx, 284);
     }
+    addUiFrame(this, 270, 262, 436, 60, 'ui_border_plaque', 14, INK_FADED_HEX, 0.72, 3);
 
     this.statLabels = [];
     this.statValues = [];
@@ -169,13 +200,17 @@ export class EndingScene extends Phaser.Scene {
         fontStyle: 'bold',
         fontSize: '20px',
         color: PALETTE.INK_DARK,
-      }).setOrigin(0.5);
+      })
+        .setOrigin(0.5)
+        .setDepth(4);
       const lbl = createGameText(this, cx, 277, '', {
         fontFamily: DISPLAY_FONT,
         fontSize: '8.5px',
         color: PALETTE.INK_FADED,
         align: 'center',
-      }).setOrigin(0.5);
+      })
+        .setOrigin(0.5)
+        .setDepth(4);
       this.statValues.push(val);
       this.statLabels.push(lbl);
     }
@@ -187,45 +222,53 @@ export class EndingScene extends Phaser.Scene {
       fontSize: '12px',
       color: PALETTE.INK_FADED,
       letterSpacing: 1.5,
-    });
+    }).setDepth(3);
 
-    const rule = this.add.graphics();
-    rule.lineStyle(1, INK_FADED_HEX, 0.48);
-    rule.lineBetween(52, 326, 488, 326);
+    addSymmetricDivider(this, GAME_WIDTH * 0.5, 326, 436, 'ui_divider_filigree', INK_FADED_HEX, 0.62, 3, 10);
 
     const night = this.engine.getNight();
     this.identityRows = night.visitors.map((_v, idx) => {
       const ry = 334 + idx * 63;
-      const bg = this.add.graphics();
-      const verdictBg = this.add.graphics();
+      const bg = this.add.graphics().setDepth(2);
+      addUiFrame(this, 270, ry + 28, 436, 56, 'ui_border_filigree', 14, INK_FADED_HEX, 0.48, 3);
+      const verdictBg = this.add.graphics().setDepth(3);
       const nameText = createGameText(this, 62, ry + 7, '', {
         fontFamily: DISPLAY_FONT,
         fontStyle: 'bold',
         fontSize: '13px',
         color: PALETTE.INK_DARK,
-      });
+      }).setDepth(4);
       const verdictBadge = createGameText(this, 434, ry + 15, '', {
         fontFamily: DISPLAY_FONT,
         fontStyle: 'bold',
         fontSize: '9px',
         color: '#F3D695',
-      }).setOrigin(0.5);
+      })
+        .setOrigin(0.5)
+        .setDepth(4);
       const identityText = createGameText(this, 62, ry + 26, '', {
         fontFamily: BODY_FONT,
         fontSize: '12.5px',
         color: PALETTE.INK_FADED,
         wordWrap: { width: 416 },
         lineSpacing: 1,
-      });
+      }).setDepth(4);
       return { bg, nameText, verdictBadge, verdictBg, identityText, y: ry };
     });
 
     // Night II — Grand Vizier teaser hook box (y: 598..696)
-    const hookBox = this.add.graphics();
+    const hookBox = this.add.graphics().setDepth(2);
     hookBox.fillStyle(0xc9b08e, 0.78);
     hookBox.fillRoundedRect(52, 598, 436, 98, 4);
-    hookBox.lineStyle(1.4, RUBY_HEX, 0.65);
-    hookBox.strokeRoundedRect(52, 598, 436, 98, 4);
+    addUiFrame(this, 270, 647, 436, 98, 'ui_border_ornate', 16, RUBY_HEX, 0.85, 3);
+    if (this.textures.exists('icon_wax_seal')) {
+      this.add
+        .image(GAME_WIDTH * 0.5, 598, 'icon_wax_seal')
+        .setDisplaySize(22, 22)
+        .setTint(RUBY_HEX)
+        .setAlpha(0.88)
+        .setDepth(4);
+    }
 
     this.hookHeader = createGameText(this, GAME_WIDTH * 0.5, 616, '', {
       fontFamily: DISPLAY_FONT,
@@ -233,7 +276,9 @@ export class EndingScene extends Phaser.Scene {
       fontSize: '12px',
       color: PALETTE.RUBY,
       letterSpacing: 1.5,
-    }).setOrigin(0.5);
+    })
+      .setOrigin(0.5)
+      .setDepth(4);
 
     this.hookBody = createGameText(this, GAME_WIDTH * 0.5, 654, '', {
       fontFamily: BODY_FONT,
@@ -243,10 +288,12 @@ export class EndingScene extends Phaser.Scene {
       align: 'center',
       wordWrap: { width: 400 },
       lineSpacing: 3,
-    }).setOrigin(0.5);
+    })
+      .setOrigin(0.5)
+      .setDepth(4);
 
-    // Grand embossed wax seal PLAY AGAIN CTA (y: 800)
-    this.sealContainer = this.add.container(GAME_WIDTH * 0.5, 796);
+    // Grand embossed wax seal PLAY AGAIN CTA (y: 796)
+    this.sealContainer = this.add.container(GAME_WIDTH * 0.5, 796).setDepth(4);
     const sealImg = this.add.image(0, 0, 'seal_begin').setScale(0.84);
     this.playAgainLabel = createGameText(this, 0, 80, '', {
       fontFamily: DISPLAY_FONT,
@@ -301,9 +348,7 @@ export class EndingScene extends Phaser.Scene {
 
     this.langBg.clear();
     this.langBg.fillStyle(0xc8b28c, 0.92);
-    this.langBg.lineStyle(1, INK_FADED_HEX, 0.55);
     this.langBg.fillRoundedRect(422, 56, 66, 28, 3);
-    this.langBg.strokeRoundedRect(422, 56, 66, 28, 3);
     this.enText.setColor(lang === 'en' ? PALETTE.RUBY : PALETTE.INK_FADED);
     this.trText.setColor(lang === 'tr' ? PALETTE.RUBY : PALETTE.INK_FADED);
 
@@ -320,7 +365,7 @@ export class EndingScene extends Phaser.Scene {
     this.endingBody.setText(t(lang, `ui.ending_${ending}_body`));
 
     this.masterBadgeContainer.setVisible(state.masterInquisitor);
-    this.masterBadgeText.setText(`✦ ${t(lang, 'ui.master_inquisitor')} ✦`);
+    this.masterBadgeText.setText(t(lang, 'ui.master_inquisitor'));
 
     // Stats strip
     const statSpecs = [
@@ -347,8 +392,6 @@ export class EndingScene extends Phaser.Scene {
       row.bg.clear();
       row.bg.fillStyle(0xd0ba90, 0.56);
       row.bg.fillRoundedRect(52, row.y, 436, 56, 3);
-      row.bg.lineStyle(0.9, INK_FADED_HEX, 0.35);
-      row.bg.strokeRoundedRect(52, row.y, 436, 56, 3);
 
       row.nameText.setText(t(lang, visitor.nameKey).toUpperCase());
       row.identityText.setText(t(lang, visitor.trueIdentityKey));

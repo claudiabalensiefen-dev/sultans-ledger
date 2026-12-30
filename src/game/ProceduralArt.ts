@@ -11,6 +11,7 @@ import {
 
 export interface ProceduralArtOptions {
   skipSafiyeFallback?: boolean;
+  skipSealEmblems?: boolean;
 }
 
 const PORTRAIT_W = ARCH_RECT.width;
@@ -759,7 +760,12 @@ function drawWaxSealBase(
   return { cx, cy, innerR };
 }
 
-function drawSealAdmit(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+function drawSealAdmit(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  includeEmblem = true,
+): void {
   const pal: SealPalette = {
     outerDark: '#0D211B',
     bodyBase: PALETTE.POISON,
@@ -769,6 +775,9 @@ function drawSealAdmit(ctx: CanvasRenderingContext2D, w: number, h: number): voi
     emblemShadow: '#0A1914',
   };
   const { cx, cy } = drawWaxSealBase(ctx, w, h, pal, 101, false);
+  if (!includeEmblem) {
+    return;
+  }
 
   const drawEmblem = (ox: number, oy: number, color: string) => {
     ctx.save();
@@ -814,7 +823,12 @@ function drawSealAdmit(ctx: CanvasRenderingContext2D, w: number, h: number): voi
   drawEmblem(0, 0, pal.emblemLight);
 }
 
-function drawSealDismiss(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+function drawSealDismiss(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  includeEmblem = true,
+): void {
   const pal: SealPalette = {
     outerDark: '#261708',
     bodyBase: '#7A5424',
@@ -824,6 +838,9 @@ function drawSealDismiss(ctx: CanvasRenderingContext2D, w: number, h: number): v
     emblemShadow: '#1D1105',
   };
   const { cx, cy } = drawWaxSealBase(ctx, w, h, pal, 202, false);
+  if (!includeEmblem) {
+    return;
+  }
 
   const drawEmblem = (ox: number, oy: number, color: string) => {
     ctx.save();
@@ -869,7 +886,12 @@ function drawSealDismiss(ctx: CanvasRenderingContext2D, w: number, h: number): v
   drawEmblem(0, 0, pal.emblemLight);
 }
 
-function drawSealGuards(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+function drawSealGuards(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  includeEmblem = true,
+): void {
   const pal: SealPalette = {
     outerDark: '#260709',
     bodyBase: PALETTE.RUBY,
@@ -879,6 +901,9 @@ function drawSealGuards(ctx: CanvasRenderingContext2D, w: number, h: number): vo
     emblemShadow: '#1B0406',
   };
   const { cx, cy } = drawWaxSealBase(ctx, w, h, pal, 303, false);
+  if (!includeEmblem) {
+    return;
+  }
 
   const drawScimitar = (flipX: number, color: string) => {
     ctx.save();
@@ -2011,9 +2036,16 @@ export function generateProceduralTextures(
   makeCanvasTexture(scene, 'parchment_bg', PARCHMENT_W, PARCHMENT_H, drawParchmentBg);
   makeCanvasTexture(scene, 'walnut_desk', GAME_WIDTH, DESK_BAND.height, drawWalnutDesk);
   makeCanvasTexture(scene, 'chamber_bg', GAME_WIDTH, GAME_HEIGHT, drawChamberBg);
-  makeCanvasTexture(scene, 'seal_admit', SEAL_SIZE, SEAL_SIZE, drawSealAdmit);
-  makeCanvasTexture(scene, 'seal_dismiss', SEAL_SIZE, SEAL_SIZE, drawSealDismiss);
-  makeCanvasTexture(scene, 'seal_guards', SEAL_SIZE, SEAL_SIZE, drawSealGuards);
+  const includeSealEmblems = !options?.skipSealEmblems;
+  makeCanvasTexture(scene, 'seal_admit', SEAL_SIZE, SEAL_SIZE, (ctx, w, h) =>
+    drawSealAdmit(ctx, w, h, includeSealEmblems),
+  );
+  makeCanvasTexture(scene, 'seal_dismiss', SEAL_SIZE, SEAL_SIZE, (ctx, w, h) =>
+    drawSealDismiss(ctx, w, h, includeSealEmblems),
+  );
+  makeCanvasTexture(scene, 'seal_guards', SEAL_SIZE, SEAL_SIZE, (ctx, w, h) =>
+    drawSealGuards(ctx, w, h, includeSealEmblems),
+  );
   makeCanvasTexture(scene, 'seal_begin', GRAND_SEAL_SIZE, GRAND_SEAL_SIZE, drawSealBegin);
   makeCanvasTexture(scene, 'ledger_book_icon', 104, 106, drawLedgerBookIcon);
   makeCanvasTexture(scene, 'portrait_leyla', PORTRAIT_W, PORTRAIT_H, drawLeylaPortrait);

@@ -136,6 +136,29 @@ export class BootScene extends Phaser.Scene {
 
     // Optional external portrait; missing file silently falls back to procedural engraving.
     this.load.image('portrait_safiye', 'assets/portraits/safiye.png');
+
+    // CC0 Kenney Fantasy UI Borders (1.0)
+    this.load.image('ui_border_ornate', 'assets/ui/panel-border-003.png');
+    this.load.image('ui_border_plaque', 'assets/ui/panel-border-029.png');
+    this.load.image('ui_border_filigree', 'assets/ui/panel-border-000.png');
+    this.load.image('ui_border_compact', 'assets/ui/panel-border-030.png');
+    this.load.image('ui_divider_ornate', 'assets/ui/divider-000.png');
+    this.load.image('ui_divider_filigree', 'assets/ui/divider-004.png');
+
+    // CC BY 3.0 game-icons.net transparent white SVGs (tinted to Ottoman palette at runtime)
+    const iconSize = { width: 128, height: 128 };
+    this.load.svg('icon_wax_seal', 'assets/icons/wax-seal.svg', iconSize);
+    this.load.svg('icon_seal_admit', 'assets/icons/skeleton-key.svg', iconSize);
+    this.load.svg('icon_seal_dismiss', 'assets/icons/palm.svg', iconSize);
+    this.load.svg('icon_seal_guards', 'assets/icons/crossed-sabres.svg', iconSize);
+    this.load.svg('icon_quill_ink', 'assets/icons/quill-ink.svg', iconSize);
+    this.load.svg('icon_dagger', 'assets/icons/plain-dagger.svg', iconSize);
+    this.load.svg('icon_ledger', 'assets/icons/secret-book.svg', iconSize);
+    this.load.svg('icon_spy_report', 'assets/icons/scroll-quill.svg', iconSize);
+    this.load.svg('icon_lantern', 'assets/icons/old-lantern.svg', iconSize);
+    this.load.svg('icon_eye', 'assets/icons/all-seeing-eye.svg', iconSize);
+    this.load.svg('icon_sound_on', 'assets/icons/sound-on.svg', iconSize);
+    this.load.svg('icon_sound_off', 'assets/icons/sound-off.svg', iconSize);
   }
 
   create(): void {
@@ -152,7 +175,15 @@ export class BootScene extends Phaser.Scene {
       this.textures.remove('portrait_safiye');
     }
 
-    generateProceduralTextures(this, { skipSafiyeFallback: hasValidSafiye });
+    const hasSealIcons =
+      this.textures.exists('icon_seal_admit') &&
+      this.textures.exists('icon_seal_dismiss') &&
+      this.textures.exists('icon_seal_guards');
+
+    generateProceduralTextures(this, {
+      skipSafiyeFallback: hasValidSafiye,
+      skipSealEmblems: hasSealIcons,
+    });
 
     await waitForFontsWithTimeout();
 

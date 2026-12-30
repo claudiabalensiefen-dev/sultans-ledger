@@ -15,6 +15,8 @@ import {
   MAHOGANY_HEX,
   PALETTE,
   SHADOW_HEX,
+  addSymmetricDivider,
+  addUiFrame,
   createArchMask,
   createGameText,
 } from '../game/Theme';
@@ -111,21 +113,34 @@ export class TitleScene extends Phaser.Scene {
     veil.fillStyle(SHADOW_HEX, 0.48);
     veil.fillRect(0, 504, GAME_WIDTH, 286);
 
-    // Engraved double hairline dividers framing epigraph
-    const rule = this.add.graphics();
-    rule.lineStyle(1, BRASS_HEX, 0.48);
-    rule.lineBetween(96, 524, GAME_WIDTH - 96, 524);
-    rule.lineBetween(126, 622, GAME_WIDTH - 126, 622);
-    rule.fillStyle(AMBER_HEX, 0.65);
-    rule.fillRect(GAME_WIDTH * 0.5 - 3, 521, 6, 6);
+    // Kenney CC0 ornate brass dividers framing epigraph + gilt wax seal emblem
+    addSymmetricDivider(this, GAME_WIDTH * 0.5, 524, 348, 'ui_divider_ornate', BRASS_HEX, 0.68, 2, 14);
+    addSymmetricDivider(this, GAME_WIDTH * 0.5, 622, 288, 'ui_divider_filigree', BRASS_HEX, 0.6, 2, 10);
+    if (this.textures.exists('icon_wax_seal')) {
+      this.add
+        .image(GAME_WIDTH * 0.5 + 1, 525, 'icon_wax_seal')
+        .setDisplaySize(20, 20)
+        .setTint(SHADOW_HEX)
+        .setAlpha(0.7)
+        .setDepth(2);
+      this.add
+        .image(GAME_WIDTH * 0.5, 524, 'icon_wax_seal')
+        .setDisplaySize(18, 18)
+        .setTint(AMBER_HEX)
+        .setAlpha(0.92)
+        .setDepth(3);
+    }
 
     // Compact diegetic EN | TR brass-trimmed pill at top-right
-    this.langPillBg = this.add.graphics();
+    this.langPillBg = this.add.graphics().setDepth(1);
+    addUiFrame(this, GAME_WIDTH - 58, 30, 76, 28, 'ui_border_compact', 10, BRASS_HEX, 0.85, 2);
     this.enText = createGameText(this, GAME_WIDTH - 76, 30, 'EN', {
       fontFamily: DISPLAY_FONT,
       fontSize: '12px',
       color: PALETTE.AMBER,
-    }).setOrigin(0.5);
+    })
+      .setOrigin(0.5)
+      .setDepth(3);
     this.trText = createGameText(this, GAME_WIDTH - 40, 30, 'TR', {
       fontFamily: DISPLAY_FONT,
       fontSize: '12px',
@@ -329,10 +344,8 @@ export class TitleScene extends Phaser.Scene {
     this.beginLabel.setText(t(lang, 'ui.begin'));
 
     this.langPillBg.clear();
-    this.langPillBg.fillStyle(MAHOGANY_HEX, 0.88);
-    this.langPillBg.lineStyle(1.1, BRASS_HEX, 0.62);
-    this.langPillBg.fillRoundedRect(GAME_WIDTH - 96, 16, 76, 28, 4);
-    this.langPillBg.strokeRoundedRect(GAME_WIDTH - 96, 16, 76, 28, 4);
+    this.langPillBg.fillStyle(MAHOGANY_HEX, 0.92);
+    this.langPillBg.fillRoundedRect(GAME_WIDTH - 96, 16, 76, 28, 3);
 
     if (lang === 'en') {
       this.enText.setColor(PALETTE.AMBER);

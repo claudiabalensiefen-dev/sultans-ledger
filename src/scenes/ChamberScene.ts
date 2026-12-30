@@ -26,6 +26,8 @@ import {
   POISON_HEX,
   RUBY_HEX,
   SHADOW_HEX,
+  addSymmetricDivider,
+  addUiFrame,
   computePortraitPlacement,
   createArchMask,
   createGameText,
@@ -37,6 +39,7 @@ const BREATH_PERIOD_MS = 3800;
 
 interface QuestionRowUI {
   bg: Phaser.GameObjects.Graphics;
+  frame: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Graphics;
   text: Phaser.GameObjects.Text;
   tag: Phaser.GameObjects.Text;
   hit: Phaser.GameObjects.Zone;
@@ -49,7 +52,7 @@ interface SealUI {
   verdict: Verdict;
   x: number;
   y: number;
-  sprite: Phaser.GameObjects.Image;
+  sprite: Phaser.GameObjects.Container;
   label: Phaser.GameObjects.Text;
   hit: Phaser.GameObjects.Arc;
 }
@@ -67,6 +70,8 @@ export class ChamberScene extends Phaser.Scene {
   private enText!: Phaser.GameObjects.Text;
   private trText!: Phaser.GameObjects.Text;
   private muteBg!: Phaser.GameObjects.Graphics;
+  private muteFrame!: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Graphics;
+  private muteIcon: Phaser.GameObjects.Image | null = null;
   private muteText!: Phaser.GameObjects.Text;
   private unrestLabel!: Phaser.GameObjects.Text;
   private threatLabel!: Phaser.GameObjects.Text;
@@ -93,10 +98,13 @@ export class ChamberScene extends Phaser.Scene {
   private questionRows: QuestionRowUI[] = [];
   private qCounterText!: Phaser.GameObjects.Text;
   private qCounterBg!: Phaser.GameObjects.Graphics;
-  private ledgerBookImg!: Phaser.GameObjects.Image;
+  private qCounterFrame!: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Graphics;
+  private ledgerBookContainer!: Phaser.GameObjects.Container;
   private ledgerLabel!: Phaser.GameObjects.Text;
   private ledgerBadgeDot!: Phaser.GameObjects.Graphics;
   private confrontBg!: Phaser.GameObjects.Graphics;
+  private confrontFrame!: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Graphics;
+  private confrontIcon: Phaser.GameObjects.Image | null = null;
   private confrontText!: Phaser.GameObjects.Text;
   private confrontHit!: Phaser.GameObjects.Zone;
 
@@ -111,6 +119,8 @@ export class ChamberScene extends Phaser.Scene {
   // Verdict stamp overlay
   private stampContainer!: Phaser.GameObjects.Container;
   private stampBg!: Phaser.GameObjects.Graphics;
+  private stampFrame!: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Graphics;
+  private stampCrest: Phaser.GameObjects.Image | null = null;
   private stampTitle!: Phaser.GameObjects.Text;
   private stampNote!: Phaser.GameObjects.Text;
   private crimsonFlash!: Phaser.GameObjects.Rectangle;
@@ -235,6 +245,7 @@ export class ChamberScene extends Phaser.Scene {
 
     // Compact EN | TR pill (x: 382..448, y: 7..31)
     this.langPillBg = this.add.graphics().setDepth(30);
+    addUiFrame(this, 415, 19, 66, 24, 'ui_border_compact', 10, BRASS_HEX, 0.78, 30);
     this.enText = createGameText(this, 399, 19, 'EN', {
       fontFamily: DISPLAY_FONT,
       fontSize: '10px',
@@ -272,9 +283,17 @@ export class ChamberScene extends Phaser.Scene {
 
     // Compact mute toggle pill (x: 454..524, y: 7..31)
     this.muteBg = this.add.graphics().setDepth(30);
-    this.muteText = createGameText(this, 489, 19, '', {
+    this.muteFrame = addUiFrame(this, 489, 19, 70, 24, 'ui_border_compact', 10, BRASS_HEX, 0.78, 30);
+    this.muteIcon = this.textures.exists('icon_sound_on')
+      ? this.add
+          .image(466, 19, 'icon_sound_on')
+          .setDisplaySize(13, 13)
+          .setTint(AMBER_HEX)
+          .setDepth(31)
+      : null;
+    this.muteText = createGameText(this, this.muteIcon ? 497 : 489, 19, '', {
       fontFamily: DISPLAY_FONT,
-      fontSize: '10px',
+      fontSize: this.muteIcon ? '9.5px' : '10px',
       color: PALETTE.PARCHMENT,
     })
       .setOrigin(0.5)
@@ -355,6 +374,15 @@ export class ChamberScene extends Phaser.Scene {
 
     // Subtle vertical brass inspection counter beside lower-right stone arch pillar
     this.zoneBadgeGraphics = this.add.graphics().setDepth(24);
+    if (this.textures.exists('icon_lantern')) {
+      this.add
+        .image(504, 356, 'icon_lantern')
+        .setDisplaySize(18, 18)
+        .setTint(AMBER_HEX)
+        .setAlpha(0.88)
+        .setDepth(25);
+    }
+    addUiFrame(this, 504, 421, 36, 98, 'ui_border_compact', 10, BRASS_HEX, 0.72, 24);
     this.zoneCounterText = createGameText(this, 504, 386, '0/4', {
       fontFamily: DISPLAY_FONT,
       fontSize: '10px',
@@ -391,33 +419,29 @@ export class ChamberScene extends Phaser.Scene {
   private buildDialogueBand(): void {
     const { x, y, width, height } = DIALOGUE_BAND;
     const panel = this.add.graphics().setDepth(20);
-    panel.fillStyle(MAHOGANY_HEX, 0.92);
-    panel.fillRoundedRect(x, y, width, height, 4);
-    panel.lineStyle(1.4, BRASS_HEX, 0.58);
-    panel.strokeRoundedRect(x, y, width, height, 4);
-    panel.lineStyle(0.8, AMBER_HEX, 0.2);
-    panel.strokeRoundedRect(x + 3, y + 3, width - 6, height - 6, 3);
+    panel.fillStyle(MAHOGANY_HEX, 0.94);
+    panel.fillRoundedRect(x, y, width, height, 3);
+    addUiFrame(this, x + width * 0.5, y + height * 0.5, width, height, 'ui_border_ornate', 16, BRASS_HEX, 0.88, 20);
 
-    // Recessed divider between spoken dialogue and 2-line cue/observation strip
-    panel.lineStyle(1, BRASS_HEX, 0.34);
-    panel.lineBetween(x + 16, y + 70, x + width - 16, y + 70);
+    // Ornate Kenney filigree divider between spoken dialogue and 2-line cue/observation strip
+    addSymmetricDivider(this, x + width * 0.5, y + 70, 440, 'ui_divider_filigree', BRASS_HEX, 0.48, 21, 9);
 
-    this.speechText = createGameText(this, x + 16, y + 10, '', {
+    this.speechText = createGameText(this, x + 18, y + 12, '', {
       fontFamily: BODY_FONT,
       fontSize: '14.5px',
       color: PALETTE.PARCHMENT,
-      wordWrap: { width: width - 32 },
+      wordWrap: { width: width - 36 },
       lineSpacing: 2,
-    }).setDepth(21);
+    }).setDepth(22);
 
-    this.cueText = createGameText(this, x + 16, y + 74, '', {
+    this.cueText = createGameText(this, x + 18, y + 75, '', {
       fontFamily: BODY_FONT,
       fontStyle: 'italic',
       fontSize: '12.5px',
       color: PALETTE.PARCHMENT_EDGE,
-      wordWrap: { width: width - 32 },
+      wordWrap: { width: width - 36 },
       lineSpacing: 1,
-    }).setDepth(21);
+    }).setDepth(22);
   }
 
   private buildActionBand(): void {
@@ -430,7 +454,19 @@ export class ChamberScene extends Phaser.Scene {
     for (let i = 0; i < 3; i++) {
       const ry = ACTION_BAND.y + i * (rowH + rowGap);
       const bg = this.add.graphics().setDepth(20);
-      const text = createGameText(this, leftX + 10, ry + rowH * 0.5, '', {
+      const frame = addUiFrame(
+        this,
+        leftX + leftW * 0.5,
+        ry + rowH * 0.5,
+        leftW,
+        rowH,
+        'ui_border_plaque',
+        14,
+        AMBER_HEX,
+        0.65,
+        20,
+      );
+      const text = createGameText(this, leftX + 14, ry + rowH * 0.5, '', {
         fontFamily: BODY_FONT,
         fontSize: '13.5px',
         color: PALETTE.PARCHMENT,
@@ -438,7 +474,7 @@ export class ChamberScene extends Phaser.Scene {
         .setOrigin(0, 0.5)
         .setDepth(21);
 
-      const tag = createGameText(this, leftX + leftW - 8, ry + rowH * 0.5, '', {
+      const tag = createGameText(this, leftX + leftW - 12, ry + rowH * 0.5, '', {
         fontFamily: DISPLAY_FONT,
         fontSize: '8.5px',
         color: PALETTE.PARCHMENT_EDGE,
@@ -456,6 +492,7 @@ export class ChamberScene extends Phaser.Scene {
 
       this.questionRows.push({
         bg,
+        frame,
         text,
         tag,
         hit,
@@ -467,12 +504,20 @@ export class ChamberScene extends Phaser.Scene {
 
     // Bottom-left Confront / Press Contradiction bar (y: 742..778, w: 264)
     this.confrontBg = this.add.graphics().setDepth(20);
-    this.confrontText = createGameText(this, leftX + 132, 760, '', {
+    this.confrontFrame = addUiFrame(this, leftX + 132, 760, 264, 36, 'ui_border_plaque', 14, BRASS_HEX, 0.72, 20);
+    this.confrontIcon = this.textures.exists('icon_quill_ink')
+      ? this.add
+          .image(leftX + 19, 760, 'icon_quill_ink')
+          .setDisplaySize(16, 16)
+          .setTint(BRASS_HEX)
+          .setDepth(21)
+      : null;
+    this.confrontText = createGameText(this, leftX + (this.confrontIcon ? 142 : 132), 760, '', {
       fontFamily: DISPLAY_FONT,
       fontStyle: 'bold',
-      fontSize: '11.5px',
+      fontSize: '11px',
       color: PALETTE.PARCHMENT,
-      letterSpacing: 1,
+      letterSpacing: 0.9,
     })
       .setOrigin(0.5)
       .setDepth(21);
@@ -485,6 +530,7 @@ export class ChamberScene extends Phaser.Scene {
 
     // Compact remaining questions counter pill (x: 294..372, y: 742..778)
     this.qCounterBg = this.add.graphics().setDepth(20);
+    this.qCounterFrame = addUiFrame(this, 333, 760, 78, 36, 'ui_border_compact', 12, AMBER_HEX, 0.72, 20);
     this.qCounterText = createGameText(this, 333, 760, 'Q: 2/2', {
       fontFamily: DISPLAY_FONT,
       fontSize: '11px',
@@ -496,22 +542,45 @@ export class ChamberScene extends Phaser.Scene {
     // Right column: physical leather-bound Ledger Book button (x: 382..516, y: 626..780)
     const bookCx = 449;
     const bookBg = this.add.graphics().setDepth(20);
-    bookBg.fillStyle(MAHOGANY_HEX, 0.72);
-    bookBg.fillRoundedRect(382, ACTION_BAND.y, 134, ACTION_BAND.height, 4);
-    bookBg.lineStyle(1, BRASS_HEX, 0.42);
-    bookBg.strokeRoundedRect(382, ACTION_BAND.y, 134, ACTION_BAND.height, 4);
+    bookBg.fillStyle(MAHOGANY_HEX, 0.76);
+    bookBg.fillRoundedRect(382, ACTION_BAND.y, 134, ACTION_BAND.height, 3);
+    addUiFrame(
+      this,
+      bookCx,
+      ACTION_BAND.y + ACTION_BAND.height * 0.5,
+      134,
+      ACTION_BAND.height,
+      'ui_border_plaque',
+      16,
+      BRASS_HEX,
+      0.85,
+      20,
+    );
 
-    this.ledgerBookImg = this.add
-      .image(bookCx, 686, 'ledger_book_icon')
-      .setDepth(21);
+    const ledgerBookImg = this.add.image(0, 0, 'ledger_book_icon');
+    const bookParts: Phaser.GameObjects.GameObject[] = [ledgerBookImg];
+    if (this.textures.exists('icon_ledger')) {
+      bookParts.push(
+        this.add
+          .image(1.5, -2.5, 'icon_ledger')
+          .setDisplaySize(29, 29)
+          .setTint(SHADOW_HEX)
+          .setAlpha(0.75),
+        this.add
+          .image(0, -4, 'icon_ledger')
+          .setDisplaySize(28, 28)
+          .setTint(0xe8c272)
+          .setAlpha(0.96),
+      );
+    }
+    this.ledgerBookContainer = this.add.container(bookCx, 686, bookParts).setDepth(21);
 
     this.ledgerBadgeDot = this.add.graphics().setDepth(23);
 
     const banner = this.add.graphics().setDepth(21);
     banner.fillStyle(0x2e1714, 0.94);
     banner.fillRoundedRect(392, 744, 114, 28, 3);
-    banner.lineStyle(1, AMBER_HEX, 0.52);
-    banner.strokeRoundedRect(392, 744, 114, 28, 3);
+    addUiFrame(this, bookCx, 758, 114, 28, 'ui_border_compact', 10, AMBER_HEX, 0.78, 21);
 
     this.ledgerLabel = createGameText(this, bookCx, 758, '', {
       fontFamily: DISPLAY_FONT,
@@ -530,10 +599,10 @@ export class ChamberScene extends Phaser.Scene {
 
     ledgerHit.on('pointerover', () => {
       if (this.ledgerOpen || this.resolvingVerdict) return;
-      this.tweens.add({ targets: this.ledgerBookImg, scale: 1.05, duration: 120 });
+      this.tweens.add({ targets: this.ledgerBookContainer, scale: 1.05, duration: 120 });
     });
     ledgerHit.on('pointerout', () => {
-      this.tweens.add({ targets: this.ledgerBookImg, scale: 1.0, duration: 120 });
+      this.tweens.add({ targets: this.ledgerBookContainer, scale: 1.0, duration: 120 });
     });
     ledgerHit.on('pointerdown', () => this.openLedger());
   }
@@ -557,14 +626,29 @@ export class ChamberScene extends Phaser.Scene {
     this.sealRingGraphics = this.add.graphics().setDepth(26);
 
     const sealY = 874;
-    const sealSpecs: Array<{ verdict: Verdict; key: string; x: number }> = [
-      { verdict: 'ADMIT', key: 'seal_admit', x: 112 },
-      { verdict: 'DISMISS', key: 'seal_dismiss', x: 270 },
-      { verdict: 'GUARDS', key: 'seal_guards', x: 428 },
+    const sealSpecs: Array<{
+      verdict: Verdict;
+      key: string;
+      iconKey: string;
+      tint: number;
+      shadowTint: number;
+      x: number;
+    }> = [
+      { verdict: 'ADMIT', key: 'seal_admit', iconKey: 'icon_seal_admit', tint: 0xe6c67a, shadowTint: 0x0a1914, x: 112 },
+      { verdict: 'DISMISS', key: 'seal_dismiss', iconKey: 'icon_seal_dismiss', tint: 0xf0ca7b, shadowTint: 0x1d1105, x: 270 },
+      { verdict: 'GUARDS', key: 'seal_guards', iconKey: 'icon_seal_guards', tint: 0xe6bf7a, shadowTint: 0x1b0406, x: 428 },
     ];
 
     this.seals = sealSpecs.map((spec) => {
-      const sprite = this.add.image(spec.x, sealY, spec.key).setDepth(22);
+      const waxImg = this.add.image(0, 0, spec.key);
+      const parts: Phaser.GameObjects.GameObject[] = [waxImg];
+      if (this.textures.exists(spec.iconKey)) {
+        parts.push(
+          this.add.image(1.5, 1.8, spec.iconKey).setDisplaySize(40, 40).setTint(spec.shadowTint).setAlpha(0.9),
+          this.add.image(0, 0, spec.iconKey).setDisplaySize(40, 40).setTint(spec.tint),
+        );
+      }
+      const sprite = this.add.container(spec.x, sealY, parts).setDepth(22);
       const label = createGameText(this, spec.x, 940, '', {
         fontFamily: DISPLAY_FONT,
         fontStyle: 'bold',
@@ -628,25 +712,37 @@ export class ChamberScene extends Phaser.Scene {
       .setVisible(false);
 
     this.stampBg = this.add.graphics();
-    this.stampTitle = createGameText(this, 0, -20, '', {
+    this.stampFrame = this.textures.exists('ui_border_ornate')
+      ? this.add.nineslice(0, 0, 'ui_border_ornate', undefined, 372, 108, 16, 16, 16, 16)
+      : this.add.graphics();
+    this.stampCrest = this.textures.exists('icon_wax_seal')
+      ? this.add.image(0, -48, 'icon_wax_seal').setDisplaySize(24, 24).setTint(AMBER_HEX)
+      : null;
+
+    this.stampTitle = createGameText(this, 0, -16, '', {
       fontFamily: DISPLAY_FONT,
       fontStyle: 'bold',
-      fontSize: '26px',
+      fontSize: '25px',
       color: PALETTE.AMBER,
       letterSpacing: 3,
       align: 'center',
     }).setOrigin(0.5);
 
-    this.stampNote = createGameText(this, 0, 22, '', {
+    this.stampNote = createGameText(this, 0, 24, '', {
       fontFamily: BODY_FONT,
       fontStyle: 'italic',
       fontSize: '15px',
       color: PALETTE.PARCHMENT,
       align: 'center',
-      wordWrap: { width: 340 },
+      wordWrap: { width: 332 },
     }).setOrigin(0.5);
 
-    this.stampContainer.add([this.stampBg, this.stampTitle, this.stampNote]);
+    const stampChildren: Phaser.GameObjects.GameObject[] = [this.stampBg, this.stampFrame];
+    if (this.stampCrest) {
+      stampChildren.push(this.stampCrest);
+    }
+    stampChildren.push(this.stampTitle, this.stampNote);
+    this.stampContainer.add(stampChildren);
   }
 
   private loadCurrentVisitor(): void {
@@ -936,11 +1032,20 @@ export class ChamberScene extends Phaser.Scene {
 
     this.stampBg.clear();
     this.stampBg.fillStyle(SHADOW_HEX, 0.94);
-    this.stampBg.fillRoundedRect(-186, -54, 372, 108, 6);
-    this.stampBg.lineStyle(2.4, borderHex, 0.95);
-    this.stampBg.strokeRoundedRect(-186, -54, 372, 108, 6);
-    this.stampBg.lineStyle(1, BRASS_HEX, 0.55);
-    this.stampBg.strokeRoundedRect(-180, -48, 360, 96, 4);
+    this.stampBg.fillRoundedRect(-186, -54, 372, 108, 4);
+    if (this.stampFrame instanceof Phaser.GameObjects.NineSlice) {
+      this.stampFrame.setTint(borderHex).setAlpha(0.95);
+    } else {
+      this.stampFrame.clear();
+      this.stampFrame.lineStyle(2.4, borderHex, 0.95);
+      this.stampFrame.strokeRoundedRect(-186, -54, 372, 108, 6);
+    }
+    if (this.stampCrest) {
+      const crestKey = isAssassinated && this.textures.exists('icon_dagger') ? 'icon_dagger' : 'icon_wax_seal';
+      if (this.textures.exists(crestKey)) {
+        this.stampCrest.setTexture(crestKey).setTint(isAssassinated ? 0xe36b6e : borderHex);
+      }
+    }
 
     this.stampTitle
       .setText(res.stampKey ? t(lang, res.stampKey) : verdict)
@@ -1009,19 +1114,28 @@ export class ChamberScene extends Phaser.Scene {
     // Language toggle pill
     this.langPillBg.clear();
     this.langPillBg.fillStyle(MAHOGANY_HEX, 0.9);
-    this.langPillBg.lineStyle(1, BRASS_HEX, 0.56);
-    this.langPillBg.fillRoundedRect(382, 7, 66, 24, 4);
-    this.langPillBg.strokeRoundedRect(382, 7, 66, 24, 4);
+    this.langPillBg.fillRoundedRect(382, 7, 66, 24, 3);
     this.enText.setColor(lang === 'en' ? PALETTE.AMBER : PALETTE.PARCHMENT_EDGE);
     this.trText.setColor(lang === 'tr' ? PALETTE.AMBER : PALETTE.PARCHMENT_EDGE);
 
     // Mute pill
     const muted = soundEngine.isMuted();
     this.muteBg.clear();
-    this.muteBg.fillStyle(muted ? 0x351416 : MAHOGANY_HEX, 0.9);
-    this.muteBg.lineStyle(1, muted ? RUBY_HEX : BRASS_HEX, 0.65);
-    this.muteBg.fillRoundedRect(454, 7, 70, 24, 4);
-    this.muteBg.strokeRoundedRect(454, 7, 70, 24, 4);
+    this.muteBg.fillStyle(muted ? 0x351416 : MAHOGANY_HEX, 0.92);
+    this.muteBg.fillRoundedRect(454, 7, 70, 24, 3);
+    if (this.muteFrame instanceof Phaser.GameObjects.NineSlice) {
+      this.muteFrame.setTint(muted ? RUBY_HEX : BRASS_HEX).setAlpha(muted ? 0.92 : 0.78);
+    } else {
+      this.muteFrame.clear();
+      this.muteFrame.lineStyle(1, muted ? RUBY_HEX : BRASS_HEX, 0.65);
+      this.muteFrame.strokeRoundedRect(454, 7, 70, 24, 4);
+    }
+    if (this.muteIcon) {
+      const iconKey = muted ? 'icon_sound_off' : 'icon_sound_on';
+      if (this.textures.exists(iconKey)) {
+        this.muteIcon.setTexture(iconKey).setTint(muted ? 0xe38484 : AMBER_HEX);
+      }
+    }
     this.muteText
       .setText(t(lang, muted ? 'ui.sound_off' : 'ui.sound_on'))
       .setColor(muted ? '#E38484' : PALETTE.PARCHMENT);
@@ -1074,9 +1188,7 @@ export class ChamberScene extends Phaser.Scene {
 
     this.zoneBadgeGraphics.clear();
     this.zoneBadgeGraphics.fillStyle(MAHOGANY_HEX, 0.86);
-    this.zoneBadgeGraphics.lineStyle(1, BRASS_HEX, 0.52);
-    this.zoneBadgeGraphics.fillRoundedRect(486, 372, 36, 98, 4);
-    this.zoneBadgeGraphics.strokeRoundedRect(486, 372, 36, 98, 4);
+    this.zoneBadgeGraphics.fillRoundedRect(486, 372, 36, 98, 3);
 
     this.zoneCounterText.setText(`${revealedCount}/${total}`);
 
@@ -1116,10 +1228,17 @@ export class ChamberScene extends Phaser.Scene {
     const remaining = Math.max(0, MAX_QUESTIONS_PER_VISITOR - asked.length);
 
     this.qCounterBg.clear();
-    this.qCounterBg.fillStyle(MAHOGANY_HEX, 0.9);
-    this.qCounterBg.lineStyle(1, remaining > 0 ? AMBER_HEX : BRASS_HEX, remaining > 0 ? 0.6 : 0.35);
-    this.qCounterBg.fillRoundedRect(294, 742, 78, 36, 4);
-    this.qCounterBg.strokeRoundedRect(294, 742, 78, 36, 4);
+    this.qCounterBg.fillStyle(MAHOGANY_HEX, 0.92);
+    this.qCounterBg.fillRoundedRect(294, 742, 78, 36, 3);
+    if (this.qCounterFrame instanceof Phaser.GameObjects.NineSlice) {
+      this.qCounterFrame
+        .setTint(remaining > 0 ? AMBER_HEX : BRASS_HEX)
+        .setAlpha(remaining > 0 ? 0.78 : 0.42);
+    } else {
+      this.qCounterFrame.clear();
+      this.qCounterFrame.lineStyle(1, remaining > 0 ? AMBER_HEX : BRASS_HEX, remaining > 0 ? 0.6 : 0.35);
+      this.qCounterFrame.strokeRoundedRect(294, 742, 78, 36, 4);
+    }
 
     this.qCounterText
       .setText(`${t(lang, 'ui.questions_left')} ${remaining}/${MAX_QUESTIONS_PER_VISITOR}`)
@@ -1131,6 +1250,7 @@ export class ChamberScene extends Phaser.Scene {
       if (!q) {
         row.questionId = '';
         row.bg.clear();
+        row.frame.setVisible(false);
         row.text.setVisible(false);
         row.tag.setVisible(false);
         row.hit.disableInteractive();
@@ -1142,10 +1262,18 @@ export class ChamberScene extends Phaser.Scene {
       const isDisabled = isAsked || remaining === 0;
 
       row.bg.clear();
-      row.bg.fillStyle(isAsked ? 0x171111 : MAHOGANY_HEX, isDisabled ? 0.52 : 0.92);
-      row.bg.lineStyle(1, isDisabled ? BRASS_HEX : AMBER_HEX, isDisabled ? 0.28 : 0.54);
+      row.bg.fillStyle(isAsked ? 0x171111 : MAHOGANY_HEX, isDisabled ? 0.56 : 0.94);
       row.bg.fillRoundedRect(ACTION_BAND.x, row.y, 348, row.h, 3);
-      row.bg.strokeRoundedRect(ACTION_BAND.x, row.y, 348, row.h, 3);
+      row.frame.setVisible(true);
+      if (row.frame instanceof Phaser.GameObjects.NineSlice) {
+        row.frame
+          .setTint(isDisabled ? BRASS_HEX : AMBER_HEX)
+          .setAlpha(isDisabled ? 0.34 : 0.76);
+      } else {
+        row.frame.clear();
+        row.frame.lineStyle(1, isDisabled ? BRASS_HEX : AMBER_HEX, isDisabled ? 0.28 : 0.54);
+        row.frame.strokeRoundedRect(ACTION_BAND.x, row.y, 348, row.h, 3);
+      }
 
       row.text
         .setVisible(true)
@@ -1181,10 +1309,18 @@ export class ChamberScene extends Phaser.Scene {
 
     if (!check.allowed) {
       const done = interaction.confronted || interaction.pressedContradiction;
-      this.confrontBg.fillStyle(0x211715, 0.88);
-      this.confrontBg.lineStyle(1.1, BRASS_HEX, 0.56);
-      this.confrontBg.fillRoundedRect(x, y, w, h, 4);
-      this.confrontBg.strokeRoundedRect(x, y, w, h, 4);
+      this.confrontBg.fillStyle(0x211715, 0.9);
+      this.confrontBg.fillRoundedRect(x, y, w, h, 3);
+      if (this.confrontFrame instanceof Phaser.GameObjects.NineSlice) {
+        this.confrontFrame.setTint(BRASS_HEX).setAlpha(0.56);
+      } else {
+        this.confrontFrame.clear();
+        this.confrontFrame.lineStyle(1.1, BRASS_HEX, 0.56);
+        this.confrontFrame.strokeRoundedRect(x, y, w, h, 4);
+      }
+      if (this.confrontIcon) {
+        this.confrontIcon.setTint(BRASS_HEX).setAlpha(0.52);
+      }
 
       this.confrontText
         .setText(t(lang, done ? 'ui.confronted_done' : 'ui.confront_locked'))
@@ -1197,9 +1333,17 @@ export class ChamberScene extends Phaser.Scene {
     if (check.mode === 'PRESS_CONTRADICTION') {
       // Glowing crimson-gold upgrade after matching contradiction in Ledger
       this.confrontBg.fillStyle(RUBY_HEX, 0.96);
-      this.confrontBg.lineStyle(2, AMBER_HEX, 0.95);
-      this.confrontBg.fillRoundedRect(x, y, w, h, 4);
-      this.confrontBg.strokeRoundedRect(x, y, w, h, 4);
+      this.confrontBg.fillRoundedRect(x, y, w, h, 3);
+      if (this.confrontFrame instanceof Phaser.GameObjects.NineSlice) {
+        this.confrontFrame.setTint(0xf5d78e).setAlpha(0.96);
+      } else {
+        this.confrontFrame.clear();
+        this.confrontFrame.lineStyle(2, AMBER_HEX, 0.95);
+        this.confrontFrame.strokeRoundedRect(x, y, w, h, 4);
+      }
+      if (this.confrontIcon) {
+        this.confrontIcon.setTint(0xf5d78e).setAlpha(1);
+      }
 
       this.confrontText
         .setText(t(lang, 'ui.press_contradiction_btn'))
@@ -1207,9 +1351,17 @@ export class ChamberScene extends Phaser.Scene {
         .setAlpha(1);
     } else {
       this.confrontBg.fillStyle(0x422a16, 0.96);
-      this.confrontBg.lineStyle(1.4, AMBER_HEX, 0.78);
-      this.confrontBg.fillRoundedRect(x, y, w, h, 4);
-      this.confrontBg.strokeRoundedRect(x, y, w, h, 4);
+      this.confrontBg.fillRoundedRect(x, y, w, h, 3);
+      if (this.confrontFrame instanceof Phaser.GameObjects.NineSlice) {
+        this.confrontFrame.setTint(AMBER_HEX).setAlpha(0.88);
+      } else {
+        this.confrontFrame.clear();
+        this.confrontFrame.lineStyle(1.4, AMBER_HEX, 0.78);
+        this.confrontFrame.strokeRoundedRect(x, y, w, h, 4);
+      }
+      if (this.confrontIcon) {
+        this.confrontIcon.setTint(AMBER_HEX).setAlpha(0.95);
+      }
 
       this.confrontText
         .setText(t(lang, 'ui.confront_btn'))

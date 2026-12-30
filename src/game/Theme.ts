@@ -195,3 +195,73 @@ export function portraitPointToWorld(normX: number, normY: number, archRect: Rec
     y: archRect.y + normY * archRect.height,
   };
 }
+
+export function addUiFrame(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  key: string,
+  slice: number,
+  tint: number,
+  alpha = 1,
+  depth = 0,
+  originX = 0.5,
+  originY = 0.5,
+): Phaser.GameObjects.NineSlice | Phaser.GameObjects.Graphics {
+  if (!scene.textures.exists(key)) {
+    const fallback = scene.add.graphics().setDepth(depth).setAlpha(alpha);
+    const drawX = x - width * originX;
+    const drawY = y - height * originY;
+    fallback.lineStyle(1.2, tint, 1);
+    fallback.strokeRoundedRect(drawX, drawY, width, height, 3);
+    return fallback;
+  }
+
+  return scene.add
+    .nineslice(x, y, key, undefined, width, height, slice, slice, slice, slice)
+    .setOrigin(originX, originY)
+    .setTint(tint)
+    .setAlpha(alpha)
+    .setDepth(depth);
+}
+
+export function addSymmetricDivider(
+  scene: Phaser.Scene,
+  centerX: number,
+  y: number,
+  totalWidth: number,
+  key: string,
+  tint: number,
+  alpha = 0.65,
+  depth = 0,
+  height = 12,
+): Phaser.GameObjects.GameObject[] {
+  if (!scene.textures.exists(key)) {
+    const fallback = scene.add.graphics().setDepth(depth).setAlpha(alpha);
+    fallback.lineStyle(1, tint, 1);
+    fallback.lineBetween(centerX - totalWidth * 0.5, y, centerX + totalWidth * 0.5, y);
+    return [fallback];
+  }
+
+  const halfW = totalWidth * 0.5;
+  const left = scene.add
+    .image(centerX, y, key)
+    .setOrigin(1, 0.5)
+    .setFlipX(true)
+    .setDisplaySize(halfW, height)
+    .setTint(tint)
+    .setAlpha(alpha)
+    .setDepth(depth);
+  const right = scene.add
+    .image(centerX, y, key)
+    .setOrigin(0, 0.5)
+    .setDisplaySize(halfW, height)
+    .setTint(tint)
+    .setAlpha(alpha)
+    .setDepth(depth);
+
+  return [left, right];
+}
+
