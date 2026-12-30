@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import type { InspectionZoneDef, InspectionZoneId } from '../engine/types';
 import {
-  AMBER_HEX,
   ARCH_RECT,
-  BRASS_HEX,
+  GOLD_HEX,
   PARCHMENT_HEX,
+  TEAL_HEX,
   VEIL_HEX,
   createArchMask,
   portraitPointToWorld,
@@ -12,7 +12,7 @@ import {
 } from './Theme';
 
 export const TOUCH_LANTERN_OFFSET_Y = 70;
-const VEIL_ALPHA = 0.8;
+export const VEIL_ALPHA = 0.45;
 const DEFAULT_ZONE_RADIUS = 0.13;
 const DEFAULT_HOLD_MS = 450;
 
@@ -103,7 +103,7 @@ export class LanternSystem {
     this.glow = scene.add
       .image(startPoint.x, startPoint.y, 'lantern_glow')
       .setBlendMode(Phaser.BlendModes.ADD)
-      .setAlpha(0.32)
+      .setAlpha(0.18)
       .setDepth(baseDepth + 1)
       .setMask(this.mask);
 
@@ -114,7 +114,8 @@ export class LanternSystem {
         speedX: { min: -10, max: 10 },
         speedY: { min: -28, max: -8 },
         scale: { start: 0.72, end: 0.08 },
-        alpha: { start: 0.68, end: 0 },
+        alpha: { start: 0.62, end: 0 },
+        tint: PARCHMENT_HEX,
         lifespan: { min: 1300, max: 2400 },
         frequency: 115,
         quantity: 1,
@@ -255,11 +256,11 @@ export class LanternSystem {
 
     const glowScale = 0.96 + flicker * 1.8;
     const glowAlpha = Phaser.Math.Clamp(
-      0.3 + this.tensionLevel * 0.022 + flicker * 1.1 + (this.isPointerDown ? 0.05 : 0),
-      0.2,
-      0.46,
+      0.16 + this.tensionLevel * 0.018 + flicker * 0.75 + (this.isPointerDown ? 0.04 : 0),
+      0.11,
+      0.28,
     );
-    const glowTint = this.tensionLevel >= 2 ? 0xd9802b : AMBER_HEX;
+    const glowTint = this.tensionLevel >= 2 ? 0xb88446 : GOLD_HEX;
     this.glow
       .setPosition(this.currentX, this.currentY)
       .setScale(glowScale)
@@ -360,14 +361,16 @@ export class LanternSystem {
       const pt = portraitPointToWorld(zone.x, zone.y, this.archRect);
 
       if (zone.isClue) {
-        this.pinGraphics.lineStyle(1.3, AMBER_HEX, 0.78);
+        this.pinGraphics.lineStyle(1.6, PARCHMENT_HEX, 0.88);
         this.pinGraphics.strokeCircle(pt.x, pt.y, 6.5);
-        this.pinGraphics.fillStyle(AMBER_HEX, 0.9);
-        this.pinGraphics.fillCircle(pt.x, pt.y, 2.2);
+        this.pinGraphics.fillStyle(TEAL_HEX, 0.95);
+        this.pinGraphics.fillCircle(pt.x, pt.y, 4.2);
+        this.pinGraphics.fillStyle(PARCHMENT_HEX, 0.95);
+        this.pinGraphics.fillCircle(pt.x, pt.y, 1.8);
       } else {
-        this.pinGraphics.lineStyle(1, BRASS_HEX, 0.42);
-        this.pinGraphics.strokeCircle(pt.x, pt.y, 4);
-        this.pinGraphics.fillStyle(PARCHMENT_HEX, 0.56);
+        this.pinGraphics.lineStyle(1.1, TEAL_HEX, 0.72);
+        this.pinGraphics.strokeCircle(pt.x, pt.y, 4.5);
+        this.pinGraphics.fillStyle(PARCHMENT_HEX, 0.62);
         this.pinGraphics.fillCircle(pt.x, pt.y, 1.8);
       }
     }
@@ -380,7 +383,7 @@ export class LanternSystem {
       const t = this.activePulse.elapsedMs / this.activePulse.durationMs;
       const radius = 8 + t * 24;
       const alpha = (1 - t) * 0.8;
-      const color = this.activePulse.isClue ? AMBER_HEX : PARCHMENT_HEX;
+      const color = this.activePulse.isClue ? TEAL_HEX : PARCHMENT_HEX;
       this.reticleGraphics.lineStyle(1.8, color, alpha);
       this.reticleGraphics.strokeCircle(this.activePulse.x, this.activePulse.y, radius);
     }
@@ -392,8 +395,8 @@ export class LanternSystem {
     const cx = this.currentX;
     const cy = this.currentY;
 
-    // Subtle brass focus compass reticle (identical for clue vs empty spots to avoid spoilers)
-    this.reticleGraphics.lineStyle(1, BRASS_HEX, 0.52);
+    // Interactive focus compass reticle (identical for clue vs empty spots to avoid spoilers)
+    this.reticleGraphics.lineStyle(1, PARCHMENT_HEX, 0.55);
     this.reticleGraphics.strokeCircle(cx, cy, 15);
     this.reticleGraphics.beginPath();
     this.reticleGraphics.moveTo(cx - 19, cy);
@@ -406,15 +409,15 @@ export class LanternSystem {
     this.reticleGraphics.lineTo(cx, cy + 19);
     this.reticleGraphics.strokePath();
 
-    this.reticleGraphics.fillStyle(AMBER_HEX, 0.65);
+    this.reticleGraphics.fillStyle(GOLD_HEX, 0.85);
     this.reticleGraphics.fillCircle(cx, cy, 1.6);
 
-    // Radial amber hold-progress arc around lantern focus
+    // Radial gold hold-progress arc around active lantern focus
     if (holdProgress > 0) {
       const startAngle = -Math.PI * 0.5;
       const endAngle = startAngle + Math.PI * 2 * holdProgress;
 
-      this.reticleGraphics.lineStyle(2.8, AMBER_HEX, 0.92);
+      this.reticleGraphics.lineStyle(2.8, GOLD_HEX, 0.95);
       this.reticleGraphics.beginPath();
       this.reticleGraphics.arc(cx, cy, 22, startAngle, endAngle, false);
       this.reticleGraphics.strokePath();

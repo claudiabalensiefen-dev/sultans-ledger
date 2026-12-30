@@ -10,15 +10,65 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230D0A0B'/%3E%3Ccircle cx='32' cy='32' r='26' fill='%235E1C1C' stroke='%23C89B3C' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23E3A43B' stroke-width='1.5' stroke-dasharray='3 2'/%3E%3Cpath d='M36 21a11 11 0 1 0 0 22 8.5 8.5 0 1 1 0-22z' fill='%23E3A43B'/%3E%3Ccircle cx='40' cy='32' r='2.4' fill='%23E3A43B'/%3E%3C/svg%3E"
-    />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap"
-      rel="stylesheet"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%230E0B10'/%3E%3Ccircle cx='32' cy='32' r='26' fill='%236E1E2A' stroke='%23C9A45C' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23C9A45C' stroke-width='1.5' stroke-dasharray='3 2'/%3E%3Cpath d='M36 21a11 11 0 1 0 0 22 8.5 8.5 0 1 1 0-22z' fill='%23C9A45C'/%3E%3Ccircle cx='40' cy='32' r='2.4' fill='%23C9A45C'/%3E%3C/svg%3E"
     />
     <style>
+      @font-face {
+        font-family: 'Cormorant Garamond';
+        src: url('./assets/fonts/CormorantGaramond-SemiBold.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: block;
+      }
+
+      @font-face {
+        font-family: 'Cormorant Garamond';
+        src: url('./assets/fonts/CormorantGaramond-SemiBold.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: block;
+      }
+
+      @font-face {
+        font-family: 'Cormorant Garamond';
+        src: url('./assets/fonts/CormorantGaramond-Bold.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: block;
+      }
+
+      @font-face {
+        font-family: 'EB Garamond';
+        src: url('./assets/fonts/EBGaramond-Regular.woff2') format('woff2');
+        font-weight: 400;
+        font-style: normal;
+        font-display: block;
+      }
+
+      @font-face {
+        font-family: 'EB Garamond';
+        src: url('./assets/fonts/EBGaramond-Italic.woff2') format('woff2');
+        font-weight: 400;
+        font-style: italic;
+        font-display: block;
+      }
+
+      @font-face {
+        font-family: 'EB Garamond';
+        src: url('./assets/fonts/EBGaramond-SemiBold.woff2') format('woff2');
+        font-weight: 600;
+        font-style: normal;
+        font-display: block;
+      }
+
+      @font-face {
+        font-family: 'EB Garamond';
+        src: url('./assets/fonts/EBGaramond-SemiBold.woff2') format('woff2');
+        font-weight: 700;
+        font-style: normal;
+        font-display: block;
+      }
+
       html,
       body,
       #game-root {
@@ -27,7 +77,7 @@
         margin: 0;
         padding: 0;
         overflow: hidden;
-        background: #0D0A0B;
+        background: #0E0B10;
         touch-action: none;
         user-select: none;
         -webkit-user-select: none;

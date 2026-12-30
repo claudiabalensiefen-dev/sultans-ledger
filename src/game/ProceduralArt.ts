@@ -1,12 +1,8 @@
 import Phaser from 'phaser';
 import {
   ARCH_RECT,
-  DESK_BAND,
-  GAME_HEIGHT,
-  GAME_WIDTH,
   PALETTE,
   SAFIYE_PORTRAIT_FRAMING,
-  getArchPathPoints,
 } from './Theme';
 
 export interface ProceduralArtOptions {
@@ -19,10 +15,9 @@ export interface ProceduralArtOptions {
 
 const PORTRAIT_W = ARCH_RECT.width;
 const PORTRAIT_H = ARCH_RECT.height;
-const PARCHMENT_W = 492;
-const PARCHMENT_H = 888;
 const SEAL_SIZE = 104;
 const GRAND_SEAL_SIZE = 148;
+const IMPRINT_SIZE = 124;
 
 function createRng(seed: number): () => number {
   let a = seed >>> 0;
@@ -52,18 +47,6 @@ function makeCanvasTexture(
   const ctx = texture.getContext();
   draw(ctx, width, height);
   texture.refresh();
-}
-
-function tracePoints(ctx: CanvasRenderingContext2D, points: Array<{ x: number; y: number }>): void {
-  if (points.length === 0) {
-    return;
-  }
-  ctx.beginPath();
-  ctx.moveTo(points[0].x, points[0].y);
-  for (let i = 1; i < points.length; i++) {
-    ctx.lineTo(points[i].x, points[i].y);
-  }
-  ctx.closePath();
 }
 
 function drawCopperplateHatching(
@@ -105,26 +88,6 @@ function drawCopperplateHatching(
   ctx.restore();
 }
 
-function drawPaperNoise(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  density: number,
-  lightColor: string,
-  darkColor: string,
-  seed: number,
-): void {
-  const rng = createRng(seed);
-  for (let i = 0; i < density; i++) {
-    const px = rng() * w;
-    const py = rng() * h;
-    const rx = 0.6 + rng() * 2.4;
-    const ry = 0.5 + rng() * 1.4;
-    ctx.fillStyle = rng() > 0.48 ? darkColor : lightColor;
-    ctx.fillRect(px, py, rx, ry);
-  }
-}
-
 function drawLanternBrush(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   const cx = w * 0.5;
   const cy = h * 0.5;
@@ -152,10 +115,10 @@ function drawLanternGlow(ctx: CanvasRenderingContext2D, w: number, h: number): v
   ctx.clearRect(0, 0, w, h);
 
   const grad = ctx.createRadialGradient(cx, cy, r * 0.02, cx, cy, r);
-  grad.addColorStop(0.0, 'rgba(255, 224, 152, 0.92)');
-  grad.addColorStop(0.22, 'rgba(227, 164, 59, 0.72)');
-  grad.addColorStop(0.48, 'rgba(176, 98, 28, 0.36)');
-  grad.addColorStop(0.76, 'rgba(84, 34, 12, 0.12)');
+  grad.addColorStop(0.0, 'rgba(239, 227, 200, 0.9)');
+  grad.addColorStop(0.24, 'rgba(201, 164, 92, 0.72)');
+  grad.addColorStop(0.52, 'rgba(138, 108, 56, 0.34)');
+  grad.addColorStop(0.78, 'rgba(56, 42, 24, 0.12)');
   grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
 
   ctx.fillStyle = grad;
@@ -170,462 +133,13 @@ function drawGoldDust(ctx: CanvasRenderingContext2D, w: number, h: number): void
   const r = Math.min(w, h) * 0.5;
   ctx.clearRect(0, 0, w, h);
   const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-  grad.addColorStop(0.0, 'rgba(255, 236, 178, 1.0)');
-  grad.addColorStop(0.42, 'rgba(227, 164, 59, 0.85)');
-  grad.addColorStop(1.0, 'rgba(227, 164, 59, 0.0)');
+  grad.addColorStop(0.0, 'rgba(239, 227, 200, 1.0)');
+  grad.addColorStop(0.45, 'rgba(201, 164, 92, 0.85)');
+  grad.addColorStop(1.0, 'rgba(201, 164, 92, 0.0)');
   ctx.fillStyle = grad;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.fill();
-}
-
-function drawParchmentBg(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-  const rng = createRng(160317);
-
-  const baseGrad = ctx.createLinearGradient(0, 0, w, h);
-  baseGrad.addColorStop(0.0, '#D8C5A0');
-  baseGrad.addColorStop(0.45, PALETTE.PARCHMENT);
-  baseGrad.addColorStop(1.0, '#C2A87B');
-  ctx.fillStyle = baseGrad;
-  ctx.fillRect(0, 0, w, h);
-
-  // Subtle laid-paper horizontal fibers
-  ctx.strokeStyle = 'rgba(74, 56, 40, 0.055)';
-  ctx.lineWidth = 1;
-  for (let y = 6; y < h; y += 7) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y + (rng() - 0.5) * 2);
-    ctx.stroke();
-  }
-
-  // Organic fibrous flecks and tea stains
-  for (let i = 0; i < 9; i++) {
-    const sx = rng() * w;
-    const sy = rng() * h;
-    const sr = 42 + rng() * 96;
-    const stain = ctx.createRadialGradient(sx, sy, 4, sx, sy, sr);
-    stain.addColorStop(0, 'rgba(122, 86, 44, 0.11)');
-    stain.addColorStop(0.7, 'rgba(98, 66, 30, 0.045)');
-    stain.addColorStop(1, 'rgba(98, 66, 30, 0)');
-    ctx.fillStyle = stain;
-    ctx.beginPath();
-    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  drawPaperNoise(ctx, w, h, 2600, 'rgba(255, 245, 222, 0.10)', 'rgba(66, 42, 24, 0.075)', 9421);
-
-  // Faint vertical fold crease down center
-  const creaseX = w * 0.5;
-  const creaseGrad = ctx.createLinearGradient(creaseX - 18, 0, creaseX + 18, 0);
-  creaseGrad.addColorStop(0.0, 'rgba(30, 18, 10, 0)');
-  creaseGrad.addColorStop(0.46, 'rgba(42, 26, 14, 0.11)');
-  creaseGrad.addColorStop(0.54, 'rgba(255, 244, 218, 0.12)');
-  creaseGrad.addColorStop(1.0, 'rgba(30, 18, 10, 0)');
-  ctx.fillStyle = creaseGrad;
-  ctx.fillRect(creaseX - 18, 0, 36, h);
-
-  // Smoke & tea edge vignette
-  const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.3, w * 0.5, h * 0.5, h * 0.62);
-  vig.addColorStop(0.0, 'rgba(0, 0, 0, 0)');
-  vig.addColorStop(0.72, 'rgba(68, 42, 20, 0.14)');
-  vig.addColorStop(1.0, 'rgba(26, 14, 8, 0.44)');
-  ctx.fillStyle = vig;
-  ctx.fillRect(0, 0, w, h);
-
-  // Worn folio outer shadow border
-  ctx.strokeStyle = 'rgba(27, 17, 13, 0.65)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(2, 2, w - 4, h - 4);
-
-  // Double gilt-and-sepia ruled border
-  ctx.strokeStyle = '#6A4C24';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(14, 14, w - 28, h - 28);
-
-  ctx.strokeStyle = 'rgba(182, 130, 48, 0.72)';
-  ctx.lineWidth = 1.25;
-  ctx.strokeRect(20, 20, w - 40, h - 40);
-
-  // Ottoman corner geometric rosettes
-  const corners = [
-    [20, 20, 1, 1],
-    [w - 20, 20, -1, 1],
-    [20, h - 20, 1, -1],
-    [w - 20, h - 20, -1, -1],
-  ];
-  for (const [cx, cy, dx, dy] of corners) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.scale(dx, dy);
-    ctx.strokeStyle = '#6A4C24';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(0, 22);
-    ctx.quadraticCurveTo(10, 10, 22, 0);
-    ctx.moveTo(0, 13);
-    ctx.lineTo(13, 13);
-    ctx.lineTo(13, 0);
-    ctx.stroke();
-
-    ctx.fillStyle = '#A97E3B';
-    ctx.beginPath();
-    ctx.moveTo(7, 3);
-    ctx.lineTo(11, 7);
-    ctx.lineTo(7, 11);
-    ctx.lineTo(3, 7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-  }
-}
-
-function drawWalnutDesk(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-  const rng = createRng(44109);
-
-  // Main dark carved walnut gradient
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0.0, '#140C0B');
-  grad.addColorStop(0.07, '#3C241B');
-  grad.addColorStop(0.14, PALETTE.WALNUT_LIGHT);
-  grad.addColorStop(0.26, '#2A1814');
-  grad.addColorStop(0.75, PALETTE.MAHOGANY);
-  grad.addColorStop(1.0, '#120A0A');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
-
-  // Organic wood grain striations
-  for (let i = 0; i < 64; i++) {
-    const baseY = 12 + (i / 64) * (h - 14);
-    const wave = 1.8 + rng() * 5.2;
-    const freq = 0.008 + rng() * 0.012;
-    const phase = rng() * Math.PI * 2;
-    ctx.strokeStyle = i % 3 === 0 ? 'rgba(110, 68, 42, 0.17)' : 'rgba(8, 4, 3, 0.34)';
-    ctx.lineWidth = 0.8 + rng() * 1.9;
-    ctx.beginPath();
-    for (let x = 0; x <= w; x += 18) {
-      const y = baseY + Math.sin(x * freq + phase) * wave;
-      if (x === 0) {
-        ctx.moveTo(x, y);
-      } else {
-        ctx.lineTo(x, y);
-      }
-    }
-    ctx.stroke();
-  }
-
-  // Top depth shadow beneath chamber wall
-  const topShadow = ctx.createLinearGradient(0, 0, 0, 22);
-  topShadow.addColorStop(0.0, 'rgba(5, 3, 4, 0.96)');
-  topShadow.addColorStop(1.0, 'rgba(5, 3, 4, 0.0)');
-  ctx.fillStyle = topShadow;
-  ctx.fillRect(0, 0, w, 22);
-
-  // Chamfered brass-trimmed front lip
-  ctx.fillStyle = '#0D0807';
-  ctx.fillRect(0, 0, w, 4);
-
-  const lipGrad = ctx.createLinearGradient(0, 4, 0, 12);
-  lipGrad.addColorStop(0.0, '#D4A14E');
-  lipGrad.addColorStop(0.42, '#8F682B');
-  lipGrad.addColorStop(1.0, '#2B1B0D');
-  ctx.fillStyle = lipGrad;
-  ctx.fillRect(0, 4, w, 6);
-
-  // Brass inlay rivets along chamfered lip
-  for (let x = 27; x < w; x += 54) {
-    ctx.fillStyle = '#24170B';
-    ctx.beginPath();
-    ctx.arc(x, 7, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#E3A43B';
-    ctx.beginPath();
-    ctx.arc(x - 0.5, 6.4, 1.3, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Recessed carved apron molding panels
-  const panelWidth = 152;
-  const panelGap = 18;
-  const startX = (w - (panelWidth * 3 + panelGap * 2)) * 0.5;
-  for (let p = 0; p < 3; p++) {
-    const px = startX + p * (panelWidth + panelGap);
-    const py = 24;
-    const ph = h - 38;
-    ctx.fillStyle = 'rgba(10, 6, 6, 0.24)';
-    ctx.fillRect(px, py, panelWidth, ph);
-    ctx.strokeStyle = 'rgba(169, 126, 59, 0.26)';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(px, py, panelWidth, ph);
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.5)';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(px + 4, py + 4, panelWidth - 8, ph - 8);
-  }
-
-  // Warm ambient candlelight pool cast faintly on center desk surface
-  const pool = ctx.createRadialGradient(w * 0.5, 22, 18, w * 0.5, 36, 260);
-  pool.addColorStop(0.0, 'rgba(227, 164, 59, 0.14)');
-  pool.addColorStop(0.6, 'rgba(169, 108, 42, 0.05)');
-  pool.addColorStop(1.0, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = pool;
-  ctx.fillRect(0, 0, w, h);
-}
-
-function drawLancetWindow(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-  rng: () => number,
-): void {
-  const cx = x + w * 0.5;
-  const slitPath = () => {
-    ctx.beginPath();
-    ctx.moveTo(x, y + h);
-    ctx.lineTo(x, y + h * 0.28);
-    ctx.quadraticCurveTo(x, y + h * 0.08, cx, y);
-    ctx.quadraticCurveTo(x + w, y + h * 0.08, x + w, y + h * 0.28);
-    ctx.lineTo(x + w, y + h);
-    ctx.closePath();
-  };
-
-  // Stone splay outer recess
-  ctx.save();
-  ctx.fillStyle = '#0B0809';
-  ctx.strokeStyle = 'rgba(72, 54, 46, 0.42)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x - 6, y + h + 6);
-  ctx.lineTo(x - 6, y + h * 0.28);
-  ctx.quadraticCurveTo(x - 6, y + h * 0.04, cx, y - 8);
-  ctx.quadraticCurveTo(x + w + 6, y + h * 0.04, x + w + 6, y + h * 0.28);
-  ctx.lineTo(x + w + 6, y + h + 6);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  // Night storm sky inside narrow slit
-  ctx.save();
-  slitPath();
-  ctx.clip();
-
-  const skyGrad = ctx.createLinearGradient(0, y, 0, y + h);
-  skyGrad.addColorStop(0.0, '#101820');
-  skyGrad.addColorStop(0.5, '#192229');
-  skyGrad.addColorStop(1.0, '#0E1216');
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(x, y, w, h);
-
-  // Diagonal rain streaks
-  ctx.strokeStyle = 'rgba(162, 182, 196, 0.22)';
-  ctx.lineWidth = 0.9;
-  for (let i = 0; i < 22; i++) {
-    const rx = x + rng() * w;
-    const ry = y + rng() * h;
-    const len = 18 + rng() * 34;
-    ctx.beginPath();
-    ctx.moveTo(rx, ry);
-    ctx.lineTo(rx - 4, ry + len);
-    ctx.stroke();
-  }
-
-  // Iron lattice bars
-  ctx.strokeStyle = '#0B0809';
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(cx, y);
-  ctx.lineTo(cx, y + h);
-  for (let i = 1; i <= 4; i++) {
-    const by = y + h * (i / 5);
-    ctx.moveTo(x, by);
-    ctx.lineTo(x + w, by);
-  }
-  ctx.stroke();
-
-  ctx.restore();
-
-  // Subtle rim light caught on inner window bevel
-  ctx.save();
-  slitPath();
-  ctx.strokeStyle = 'rgba(116, 134, 148, 0.22)';
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawRosetteBoss(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number): void {
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.fillStyle = '#0E0908';
-  ctx.beginPath();
-  ctx.arc(0, 0, radius + 2.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  const bossGrad = ctx.createRadialGradient(-radius * 0.25, -radius * 0.25, 1, 0, 0, radius);
-  bossGrad.addColorStop(0.0, '#E3A43B');
-  bossGrad.addColorStop(0.55, '#8F6526');
-  bossGrad.addColorStop(1.0, '#36230E');
-  ctx.fillStyle = bossGrad;
-  ctx.beginPath();
-  ctx.arc(0, 0, radius, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = 'rgba(24, 14, 8, 0.8)';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 8; i++) {
-    const a = (Math.PI * 2 * i) / 8;
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * radius * 0.3, Math.sin(a) * radius * 0.3);
-    ctx.lineTo(Math.cos(a) * radius * 0.88, Math.sin(a) * radius * 0.88);
-    ctx.stroke();
-  }
-  ctx.fillStyle = '#F2C97D';
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.24, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawChamberBg(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-  const rng = createRng(88421);
-
-  // Dark obsidian base
-  const wallGrad = ctx.createRadialGradient(w * 0.5, 250, 48, w * 0.5, 360, 620);
-  wallGrad.addColorStop(0.0, '#2B201C');
-  wallGrad.addColorStop(0.45, '#1B1413');
-  wallGrad.addColorStop(1.0, PALETTE.SHADOW);
-  ctx.fillStyle = wallGrad;
-  ctx.fillRect(0, 0, w, h);
-
-  // Coursed Ottoman stone ashlar masonry blocks
-  const rowH = 38;
-  for (let row = 0; row * rowH < h - DESK_BAND.height + 20; row++) {
-    const y = row * rowH;
-    const offset = row % 2 === 0 ? 0 : -44;
-    for (let x = offset; x < w; x += 88) {
-      const bw = 88;
-      const shade = 20 + Math.floor(rng() * 18);
-      ctx.fillStyle = `rgba(${shade + 8}, ${shade + 2}, ${shade}, 0.28)`;
-      ctx.fillRect(x + 2, y + 2, bw - 4, rowH - 4);
-
-      ctx.strokeStyle = 'rgba(7, 5, 6, 0.72)';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x + 0.5, y + 0.5, bw - 1, rowH - 1);
-
-      ctx.strokeStyle = 'rgba(98, 76, 62, 0.08)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(x + 3, y + 3);
-      ctx.lineTo(x + bw - 3, y + 3);
-      ctx.stroke();
-    }
-  }
-
-  // Fine copperplate atmospheric grain
-  drawPaperNoise(ctx, w, h, 3000, 'rgba(227, 164, 59, 0.025)', 'rgba(0, 0, 0, 0.14)', 1559);
-
-  // Subtle top header lintel strip shadow
-  const headerGrad = ctx.createLinearGradient(0, 0, 0, 68);
-  headerGrad.addColorStop(0.0, 'rgba(10, 7, 8, 0.94)');
-  headerGrad.addColorStop(0.85, 'rgba(20, 14, 13, 0.78)');
-  headerGrad.addColorStop(1.0, 'rgba(169, 126, 59, 0.28)');
-  ctx.fillStyle = headerGrad;
-  ctx.fillRect(0, 0, w, 68);
-
-  // Twin narrow rain-streaked lancet slits flanking the arch
-  drawLancetWindow(ctx, 20, 144, 34, 212, rng);
-  drawLancetWindow(ctx, w - 54, 144, 34, 212, rng);
-
-  // Outer stone surround molding framing ARCH_RECT
-  const outerOuter = getArchPathPoints(ARCH_RECT, -22);
-  const outerMid = getArchPathPoints(ARCH_RECT, -13);
-  const outerInner = getArchPathPoints(ARCH_RECT, -5);
-  const innerPoints = getArchPathPoints(ARCH_RECT, 0);
-
-  // Cast shadow behind carved frame
-  ctx.save();
-  ctx.translate(0, 5);
-  tracePoints(ctx, outerOuter);
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
-  ctx.fill();
-  ctx.restore();
-
-  // Outer bevel stone ring
-  tracePoints(ctx, outerOuter);
-  const stoneRing = ctx.createLinearGradient(ARCH_RECT.x - 22, ARCH_RECT.y, ARCH_RECT.x + ARCH_RECT.width + 22, ARCH_RECT.y);
-  stoneRing.addColorStop(0.0, '#1B1412');
-  stoneRing.addColorStop(0.18, '#3B2C24');
-  stoneRing.addColorStop(0.5, '#251B18');
-  stoneRing.addColorStop(0.82, '#3B2C24');
-  stoneRing.addColorStop(1.0, '#16100F');
-  ctx.fillStyle = stoneRing;
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(169, 126, 59, 0.34)';
-  ctx.lineWidth = 1.5;
-  ctx.stroke();
-
-  // Middle carved brass-dusted torus molding
-  tracePoints(ctx, outerMid);
-  ctx.fillStyle = '#241916';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(227, 164, 59, 0.42)';
-  ctx.lineWidth = 2;
-  ctx.stroke();
-
-  // Inner chamfered architrave
-  tracePoints(ctx, outerInner);
-  ctx.fillStyle = '#120D0D';
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(130, 96, 48, 0.55)';
-  ctx.lineWidth = 1.4;
-  ctx.stroke();
-
-  // Carved dark arch keystone sill beneath bottom edge of ARCH_RECT
-  const sillY = ARCH_RECT.y + ARCH_RECT.height;
-  const sillGrad = ctx.createLinearGradient(0, sillY, 0, sillY + 10);
-  sillGrad.addColorStop(0.0, '#4E392C');
-  sillGrad.addColorStop(0.55, '#271C18');
-  sillGrad.addColorStop(1.0, '#0D090A');
-  ctx.fillStyle = sillGrad;
-  ctx.fillRect(ARCH_RECT.x - 24, sillY, ARCH_RECT.width + 48, 9);
-  ctx.strokeStyle = 'rgba(169, 126, 59, 0.35)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(ARCH_RECT.x - 24, sillY + 0.5);
-  ctx.lineTo(ARCH_RECT.x + ARCH_RECT.width + 24, sillY + 0.5);
-  ctx.stroke();
-
-  // Keep ARCH_RECT interior dark #0D0A0B behind the portrait
-  tracePoints(ctx, innerPoints);
-  ctx.fillStyle = PALETTE.SHADOW;
-  ctx.fill();
-
-  // Delicate gilded arch spandrel bosses & apex finial
-  const spandrelLeftX = ARCH_RECT.x + 26;
-  const spandrelRightX = ARCH_RECT.x + ARCH_RECT.width - 26;
-  const spandrelY = ARCH_RECT.y + 32;
-  drawRosetteBoss(ctx, spandrelLeftX, spandrelY, 11);
-  drawRosetteBoss(ctx, spandrelRightX, spandrelY, 11);
-  drawRosetteBoss(ctx, ARCH_RECT.x + ARCH_RECT.width * 0.5, ARCH_RECT.y - 10, 8);
-
-  // Subtle recessed dark dialogue & action zone backdrop vignette
-  const lowerShadow = ctx.createLinearGradient(0, ARCH_RECT.y + ARCH_RECT.height, 0, GAME_HEIGHT);
-  lowerShadow.addColorStop(0.0, 'rgba(13, 10, 11, 0.25)');
-  lowerShadow.addColorStop(0.32, 'rgba(13, 10, 11, 0.62)');
-  lowerShadow.addColorStop(1.0, 'rgba(10, 7, 8, 0.90)');
-  ctx.fillStyle = lowerShadow;
-  ctx.fillRect(0, ARCH_RECT.y + ARCH_RECT.height + 9, w, h - (ARCH_RECT.y + ARCH_RECT.height + 9));
-
-  // Edge chiaroscuro vignette across entire chamber
-  const chamberVig = ctx.createRadialGradient(w * 0.5, 290, 120, w * 0.5, 420, 580);
-  chamberVig.addColorStop(0.0, 'rgba(0, 0, 0, 0)');
-  chamberVig.addColorStop(0.68, 'rgba(6, 4, 5, 0.34)');
-  chamberVig.addColorStop(1.0, 'rgba(5, 3, 4, 0.78)');
-  ctx.fillStyle = chamberVig;
-  ctx.fillRect(0, 0, w, h);
 }
 
 interface SealPalette {
@@ -770,12 +284,12 @@ function drawSealAdmit(
   includeEmblem = true,
 ): void {
   const pal: SealPalette = {
-    outerDark: '#0D211B',
-    bodyBase: PALETTE.POISON,
-    bodyHighlight: '#4E8F78',
-    rimDark: '#1C3F34',
-    emblemLight: '#D8B76A',
-    emblemShadow: '#0A1914',
+    outerDark: '#0B2329',
+    bodyBase: PALETTE.TEAL,
+    bodyHighlight: '#328291',
+    rimDark: '#14414A',
+    emblemLight: PALETTE.GOLD,
+    emblemShadow: '#081A1F',
   };
   const { cx, cy } = drawWaxSealBase(ctx, w, h, pal, 101, false);
   if (!includeEmblem) {
@@ -833,12 +347,12 @@ function drawSealDismiss(
   includeEmblem = true,
 ): void {
   const pal: SealPalette = {
-    outerDark: '#261708',
-    bodyBase: '#7A5424',
-    bodyHighlight: PALETTE.AMBER,
-    rimDark: '#4D3314',
-    emblemLight: '#F0CA7B',
-    emblemShadow: '#1D1105',
+    outerDark: '#0E0B10',
+    bodyBase: '#332C3B',
+    bodyHighlight: '#50465C',
+    rimDark: '#201B26',
+    emblemLight: PALETTE.GOLD,
+    emblemShadow: '#0E0B10',
   };
   const { cx, cy } = drawWaxSealBase(ctx, w, h, pal, 202, false);
   if (!includeEmblem) {
@@ -896,12 +410,12 @@ function drawSealGuards(
   includeEmblem = true,
 ): void {
   const pal: SealPalette = {
-    outerDark: '#260709',
+    outerDark: '#26080E',
     bodyBase: PALETTE.RUBY,
-    bodyHighlight: '#B43038',
-    rimDark: '#4D0D12',
-    emblemLight: '#E6BF7A',
-    emblemShadow: '#1B0406',
+    bodyHighlight: '#9A3142',
+    rimDark: '#49121B',
+    emblemLight: PALETTE.GOLD,
+    emblemShadow: '#1A0509',
   };
   const { cx, cy } = drawWaxSealBase(ctx, w, h, pal, 303, false);
   if (!includeEmblem) {
@@ -955,17 +469,17 @@ function drawSealGuards(
 
 function drawSealBegin(ctx: CanvasRenderingContext2D, w: number, h: number): void {
   const pal: SealPalette = {
-    outerDark: '#230609',
+    outerDark: '#26080E',
     bodyBase: PALETTE.RUBY,
-    bodyHighlight: '#BC363C',
-    rimDark: '#4B0C11',
-    emblemLight: '#E8BD67',
-    emblemShadow: '#1A0406',
+    bodyHighlight: '#9A3142',
+    rimDark: '#49121B',
+    emblemLight: PALETTE.GOLD,
+    emblemShadow: '#1A0509',
   };
   const { cx, cy } = drawWaxSealBase(ctx, w, h, pal, 777, true);
 
   // Inner second fine ring
-  ctx.strokeStyle = 'rgba(232, 189, 103, 0.55)';
+  ctx.strokeStyle = 'rgba(201, 164, 92, 0.55)';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.arc(cx, cy, 35, 0, Math.PI * 2);
@@ -1032,14 +546,14 @@ function drawLedgerBookIcon(ctx: CanvasRenderingContext2D, w: number, h: number)
   ctx.lineTo(46, 105);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = 'rgba(227, 164, 59, 0.45)';
+  ctx.strokeStyle = 'rgba(201, 164, 92, 0.5)';
   ctx.lineWidth = 0.8;
   ctx.stroke();
 
-  // Cream parchment page block along right & bottom
-  ctx.fillStyle = '#CEB78E';
+  // Parchment page block along right & bottom
+  ctx.fillStyle = PALETTE.PARCHMENT;
   ctx.fillRect(20, 12, 68, 82);
-  ctx.strokeStyle = 'rgba(74, 56, 40, 0.42)';
+  ctx.strokeStyle = 'rgba(74, 61, 54, 0.42)';
   ctx.lineWidth = 1;
   for (let i = 1; i <= 3; i++) {
     ctx.beginPath();
@@ -1052,18 +566,18 @@ function drawLedgerBookIcon(ctx: CanvasRenderingContext2D, w: number, h: number)
     ctx.stroke();
   }
 
-  // Leather folio cover
+  // Bordo leather folio cover
   const coverGrad = ctx.createLinearGradient(12, 8, 82, 90);
-  coverGrad.addColorStop(0.0, '#4E221E');
-  coverGrad.addColorStop(0.45, '#341514');
-  coverGrad.addColorStop(1.0, '#1D0C0C');
+  coverGrad.addColorStop(0.0, '#6E1E2A');
+  coverGrad.addColorStop(0.45, '#4A131C');
+  coverGrad.addColorStop(1.0, '#26090F');
   ctx.fillStyle = coverGrad;
   ctx.fillRect(11, 8, 72, 82);
 
   // Dark spine wrap + raised bands
-  ctx.fillStyle = '#180B0B';
+  ctx.fillStyle = '#1A070B';
   ctx.fillRect(11, 8, 11, 82);
-  ctx.strokeStyle = 'rgba(227, 164, 59, 0.45)';
+  ctx.strokeStyle = 'rgba(201, 164, 92, 0.48)';
   ctx.lineWidth = 1.6;
   for (const by of [20, 40, 60, 78]) {
     ctx.beginPath();
@@ -1073,26 +587,26 @@ function drawLedgerBookIcon(ctx: CanvasRenderingContext2D, w: number, h: number)
   }
 
   // Tooled gilt border
-  ctx.strokeStyle = PALETTE.AMBER;
+  ctx.strokeStyle = PALETTE.GOLD;
   ctx.lineWidth = 1.6;
   ctx.strokeRect(25, 14, 53, 70);
-  ctx.strokeStyle = 'rgba(227, 164, 59, 0.48)';
+  ctx.strokeStyle = 'rgba(201, 164, 92, 0.48)';
   ctx.lineWidth = 1;
   ctx.strokeRect(28, 17, 47, 64);
 
-  // Brass corner clasps
+  // Gold corner clasps
   const drawCorner = (x: number, y: number, sx: number, sy: number) => {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(sx, sy);
-    ctx.fillStyle = '#C99A44';
+    ctx.fillStyle = PALETTE.GOLD;
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(12, 0);
     ctx.lineTo(0, 12);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = '#3B250A';
+    ctx.strokeStyle = '#26090F';
     ctx.lineWidth = 0.8;
     ctx.stroke();
     ctx.restore();
@@ -1105,35 +619,35 @@ function drawLedgerBookIcon(ctx: CanvasRenderingContext2D, w: number, h: number)
   const mcy = 49;
   ctx.save();
   ctx.translate(mcx, mcy);
-  ctx.fillStyle = '#240E0D';
+  ctx.fillStyle = '#26090F';
   ctx.beginPath();
   ctx.arc(0, 0, 15, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = PALETTE.AMBER;
+  ctx.strokeStyle = PALETTE.GOLD;
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
   for (const rot of [0, Math.PI / 4]) {
     ctx.save();
     ctx.rotate(rot);
-    ctx.strokeStyle = '#E3A43B';
+    ctx.strokeStyle = PALETTE.GOLD;
     ctx.lineWidth = 1.2;
     ctx.strokeRect(-9, -9, 18, 18);
     ctx.restore();
   }
-  ctx.fillStyle = '#F0CC82';
+  ctx.fillStyle = PALETTE.PARCHMENT;
   ctx.beginPath();
   ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  // Subtle brass clasp tab on fore-edge
-  ctx.fillStyle = '#C89640';
+  // Subtle gold clasp tab on fore-edge
+  ctx.fillStyle = PALETTE.GOLD;
   ctx.fillRect(78, 44, 11, 10);
-  ctx.strokeStyle = '#2C1B09';
+  ctx.strokeStyle = '#26090F';
   ctx.lineWidth = 1;
   ctx.strokeRect(78, 44, 11, 10);
-  ctx.fillStyle = '#F2CE84';
+  ctx.fillStyle = PALETTE.PARCHMENT;
   ctx.beginPath();
   ctx.arc(82.5, 49, 2, 0, Math.PI * 2);
   ctx.fill();
@@ -2029,6 +1543,232 @@ function drawSafiyePortraitFallback(ctx: CanvasRenderingContext2D, w: number, h:
   ctx.restore();
 }
 
+interface WaxImprintPalette {
+  outerDark: string;
+  bodyBase: string;
+  bodyHighlight: string;
+  rimDark: string;
+  innerHighlight: string;
+}
+
+function drawWaxImprint(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  palette: WaxImprintPalette,
+  seed: number,
+  cracked = false,
+): void {
+  const rng = createRng(seed);
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+  const baseR = w * 0.39;
+
+  ctx.clearRect(0, 0, w, h);
+
+  const puddlePath = (scale: number, ox = 0, oy = 0) => {
+    const steps = 72;
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const overflow = a > 0.15 && a < 1.85 ? 0.065 * Math.sin(((a - 0.15) / 1.7) * Math.PI) : 0;
+      const wobble =
+        Math.sin(a * 20 * 0.25 + seed * 0.41) * 0.036 +
+        Math.sin(a * 7 + seed * 1.13) * 0.045 +
+        Math.cos(a * 11 - seed * 0.67) * 0.025 +
+        overflow;
+      const r = baseR * scale * (1 + wobble);
+      const px = cx + ox + Math.cos(a) * r;
+      const py = cy + oy + Math.sin(a) * r;
+      if (i === 0) {
+        ctx.moveTo(px, py);
+      } else {
+        ctx.lineTo(px, py);
+      }
+    }
+    ctx.closePath();
+  };
+
+  // Soft contact shadow underneath stamped molten wax puddle
+  puddlePath(1.045, 1.5, 4.2);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
+  ctx.fill();
+
+  // Satellite melted wax droplets pushed outward by impact
+  const dropletCount = 8 + Math.floor(rng() * 3);
+  for (let i = 0; i < dropletCount; i++) {
+    const a = (i / dropletCount) * Math.PI * 2 + (rng() - 0.5) * 0.48;
+    const dist = baseR * (1.02 + rng() * 0.16);
+    const rx = 1.9 + rng() * 2.4;
+    const ry = rx * (0.72 + rng() * 0.35);
+    const dx = cx + Math.cos(a) * dist;
+    const dy = cy + Math.sin(a) * dist;
+
+    ctx.save();
+    ctx.translate(dx, dy);
+    ctx.rotate(a);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(0.8, 1.6, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const dropGrad = ctx.createRadialGradient(-rx * 0.3, -ry * 0.3, 0.3, 0, 0, rx);
+    dropGrad.addColorStop(0, palette.bodyHighlight);
+    dropGrad.addColorStop(0.65, palette.bodyBase);
+    dropGrad.addColorStop(1, palette.outerDark);
+    ctx.fillStyle = dropGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Outer squeezed wax lip body (top-left lit radial gradient)
+  puddlePath(1.0);
+  const outerGrad = ctx.createRadialGradient(
+    cx - baseR * 0.32,
+    cy - baseR * 0.34,
+    baseR * 0.08,
+    cx + baseR * 0.08,
+    cy + baseR * 0.08,
+    baseR * 1.16,
+  );
+  outerGrad.addColorStop(0.0, palette.bodyHighlight);
+  outerGrad.addColorStop(0.42, palette.bodyBase);
+  outerGrad.addColorStop(0.82, palette.rimDark);
+  outerGrad.addColorStop(1.0, palette.outerDark);
+  ctx.fillStyle = outerGrad;
+  ctx.fill();
+
+  // Translucent ivory specular arc along top-left squeezed ridge
+  ctx.save();
+  ctx.strokeStyle = 'rgba(239, 227, 200, 0.28)';
+  ctx.lineWidth = 2.6;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(cx - 0.5, cy - 0.5, baseR * 0.87, Math.PI * 0.92, Math.PI * 1.64, false);
+  ctx.stroke();
+  ctx.restore();
+
+  // 3–4 tiny hairline cooling creases on the outer lip
+  const creaseCount = 3 + Math.floor(rng() * 2);
+  ctx.save();
+  ctx.strokeStyle = palette.outerDark;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 1.05;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < creaseCount; i++) {
+    const a = (i / creaseCount) * Math.PI * 2 + 0.35 + (rng() - 0.5) * 0.5;
+    const r0 = baseR * (0.72 + rng() * 0.05);
+    const r1 = baseR * (0.94 + rng() * 0.05);
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.quadraticCurveTo(
+      cx + Math.cos(a + 0.08) * ((r0 + r1) * 0.5),
+      cy + Math.sin(a + 0.08) * ((r0 + r1) * 0.5),
+      cx + Math.cos(a - 0.04) * r1,
+      cy + Math.sin(a - 0.04) * r1,
+    );
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Deep pressed circular signet well with inverted recessed lighting
+  const innerR = baseR * 0.67;
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR + 2.4, 0, Math.PI * 2);
+  ctx.strokeStyle = palette.outerDark;
+  ctx.lineWidth = 4.2;
+  ctx.stroke();
+
+  const wellGrad = ctx.createRadialGradient(
+    cx + innerR * 0.32,
+    cy + innerR * 0.34,
+    innerR * 0.08,
+    cx - innerR * 0.14,
+    cy - innerR * 0.14,
+    innerR * 1.18,
+  );
+  wellGrad.addColorStop(0.0, palette.bodyHighlight);
+  wellGrad.addColorStop(0.32, palette.bodyBase);
+  wellGrad.addColorStop(0.76, palette.rimDark);
+  wellGrad.addColorStop(1.0, palette.outerDark);
+  ctx.fillStyle = wellGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Inner top-left shadow arc reinforcing stamped depth
+  ctx.save();
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.36)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR - 1.2, Math.PI * 0.88, Math.PI * 1.82, false);
+  ctx.stroke();
+  ctx.restore();
+
+  // Fine debossed double ring & micro beads in non-gold innerHighlight
+  ctx.save();
+  ctx.globalAlpha = 0.55;
+  ctx.strokeStyle = palette.innerHighlight;
+  ctx.lineWidth = 1.15;
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR - 3.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.lineWidth = 0.8;
+  ctx.beginPath();
+  ctx.arc(cx, cy, innerR - 9.0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = palette.innerHighlight;
+  const microBeads = 28;
+  for (let i = 0; i < microBeads; i++) {
+    const a = (i / microBeads) * Math.PI * 2;
+    const bx = cx + Math.cos(a) * (innerR - 6.2);
+    const by = cy + Math.sin(a) * (innerR - 6.2);
+    ctx.beginPath();
+    ctx.arc(bx, by, 0.85, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Jagged dark stress fissure across the pressed wax disk on breach/assassination
+  if (cracked) {
+    ctx.save();
+    const crackPts: Array<[number, number]> = [
+      [cx - baseR * 0.78, cy - baseR * 0.42],
+      [cx - baseR * 0.36, cy - baseR * 0.16],
+      [cx - baseR * 0.1, cy - baseR * 0.24],
+      [cx + baseR * 0.16, cy + baseR * 0.08],
+      [cx + baseR * 0.48, cy + baseR * 0.18],
+      [cx + baseR * 0.84, cy + baseR * 0.46],
+    ];
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(239, 227, 200, 0.22)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    crackPts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px + 1, py + 1) : ctx.lineTo(px + 1, py + 1)));
+    ctx.stroke();
+
+    ctx.strokeStyle = palette.outerDark;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    crackPts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+    ctx.stroke();
+
+    // Branch fracture
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(cx + baseR * 0.16, cy + baseR * 0.08);
+    ctx.lineTo(cx + baseR * 0.02, cy + baseR * 0.42);
+    ctx.lineTo(cx - baseR * 0.16, cy + baseR * 0.68);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 export function generateProceduralTextures(
   scene: Phaser.Scene,
   options?: ProceduralArtOptions,
@@ -2036,9 +1776,6 @@ export function generateProceduralTextures(
   makeCanvasTexture(scene, 'lantern_brush', 220, 220, drawLanternBrush);
   makeCanvasTexture(scene, 'lantern_glow', 260, 260, drawLanternGlow);
   makeCanvasTexture(scene, 'gold_dust', 12, 12, drawGoldDust);
-  makeCanvasTexture(scene, 'parchment_bg', PARCHMENT_W, PARCHMENT_H, drawParchmentBg);
-  makeCanvasTexture(scene, 'walnut_desk', GAME_WIDTH, DESK_BAND.height, drawWalnutDesk);
-  makeCanvasTexture(scene, 'chamber_bg', GAME_WIDTH, GAME_HEIGHT, drawChamberBg);
   const includeSealEmblems = !options?.skipSealEmblems;
   makeCanvasTexture(scene, 'seal_admit', SEAL_SIZE, SEAL_SIZE, (ctx, w, h) =>
     drawSealAdmit(ctx, w, h, includeSealEmblems),
@@ -2050,6 +1787,70 @@ export function generateProceduralTextures(
     drawSealGuards(ctx, w, h, includeSealEmblems),
   );
   makeCanvasTexture(scene, 'seal_begin', GRAND_SEAL_SIZE, GRAND_SEAL_SIZE, drawSealBegin);
+  makeCanvasTexture(scene, 'wax_imprint_admit', IMPRINT_SIZE, IMPRINT_SIZE, (ctx, w, h) =>
+    drawWaxImprint(
+      ctx,
+      w,
+      h,
+      {
+        outerDark: '#081D22',
+        bodyBase: '#1F5F6B',
+        bodyHighlight: '#328291',
+        rimDark: '#133E47',
+        innerHighlight: '#EFE3C8',
+      },
+      411,
+      false,
+    ),
+  );
+  makeCanvasTexture(scene, 'wax_imprint_dismiss', IMPRINT_SIZE, IMPRINT_SIZE, (ctx, w, h) =>
+    drawWaxImprint(
+      ctx,
+      w,
+      h,
+      {
+        outerDark: '#120F16',
+        bodyBase: '#3B3444',
+        bodyHighlight: '#5A5066',
+        rimDark: '#25202C',
+        innerHighlight: '#B5AA9A',
+      },
+      522,
+      false,
+    ),
+  );
+  makeCanvasTexture(scene, 'wax_imprint_guards', IMPRINT_SIZE, IMPRINT_SIZE, (ctx, w, h) =>
+    drawWaxImprint(
+      ctx,
+      w,
+      h,
+      {
+        outerDark: '#24070C',
+        bodyBase: '#6E1E2A',
+        bodyHighlight: '#9C3242',
+        rimDark: '#4A121B',
+        innerHighlight: '#EFE3C8',
+      },
+      633,
+      false,
+    ),
+  );
+  makeCanvasTexture(scene, 'wax_imprint_breach', IMPRINT_SIZE, IMPRINT_SIZE, (ctx, w, h) =>
+    drawWaxImprint(
+      ctx,
+      w,
+      h,
+      {
+        outerDark: '#1A0408',
+        bodyBase: '#6E1E2A',
+        bodyHighlight: '#8C2432',
+        rimDark: '#3E0B13',
+        innerHighlight: '#EFE3C8',
+      },
+      744,
+      true,
+    ),
+  );
   makeCanvasTexture(scene, 'ledger_book_icon', 104, 106, drawLedgerBookIcon);
   const skipMap = options?.skipPortraitFallbacks;
   if (!skipMap?.portrait_leyla) {

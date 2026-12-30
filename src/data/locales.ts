@@ -25,6 +25,7 @@ export const EN_LOCALE = {
   'ui.questions_left': 'Q:',
   'ui.asked_tag': 'ASKED',
   'ui.hold_seal_hint': 'HOLD SEAL',
+  'ui.seals_locked_hint': 'INSPECT 2 ZONES TO SEAL',
   'ui.seal_admit': 'ADMIT',
   'ui.seal_dismiss': 'DISMISS',
   'ui.seal_guards': 'GUARDS',
@@ -330,6 +331,7 @@ export const TR_LOCALE: Record<LocaleKey, string> = {
   'ui.questions_left': 'S:',
   'ui.asked_tag': 'SORULDU',
   'ui.hold_seal_hint': 'MÜHRÜ BASILI TUT',
+  'ui.seals_locked_hint': 'MÜHÜR İÇİN 2 BÖLGE İNCELE',
   'ui.seal_admit': 'İÇERİ AL',
   'ui.seal_dismiss': 'GERİ GÖNDER',
   'ui.seal_guards': 'MUHAFIZ',
@@ -616,4 +618,10 @@ export const LOCALES: Record<Language, Record<LocaleKey, string>> = {
 export function t(language: Language, key: string): string {
   const table = LOCALES[language] as Record<string, string>;
   return Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key;
+}
+
+export function toLocaleUpper(text: string, language: Language): string {
+  return language === 'tr'
+    ? text.toLocaleUpperCase('tr-TR')
+    : text.toLocaleUpperCase('en-US');
 }

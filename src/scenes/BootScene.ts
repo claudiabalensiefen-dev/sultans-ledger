@@ -2,14 +2,14 @@ import Phaser from 'phaser';
 import { LedgerEngine } from '../engine/LedgerEngine';
 import { NIGHT_1 } from '../data/nights/night1';
 import {
-  AMBER_HEX,
   BODY_FONT,
-  BRASS_HEX,
   DISPLAY_FONT,
   GAME_HEIGHT,
   GAME_WIDTH,
   PALETTE,
+  PARCHMENT_HEX,
   SHADOW_HEX,
+  TEAL_HEX,
   createGameText,
 } from '../game/Theme';
 import { generateProceduralTextures } from '../game/ProceduralArt';
@@ -45,9 +45,11 @@ async function waitForFontsWithTimeout(): Promise<void> {
   });
 
   const fontLoads = Promise.allSettled([
-    document.fonts.load('600 24px "Cinzel"'),
+    document.fonts.load('400 24px "Cormorant Garamond"'),
+    document.fonts.load('700 24px "Cormorant Garamond"'),
     document.fonts.load('400 18px "EB Garamond"'),
     document.fonts.load('italic 400 18px "EB Garamond"'),
+    document.fonts.load('700 18px "EB Garamond"'),
     document.fonts.ready,
   ]).then(() => undefined);
 
@@ -75,11 +77,11 @@ export class BootScene extends Phaser.Scene {
     const cx = GAME_WIDTH * 0.5;
     const cy = GAME_HEIGHT * 0.5;
 
-    // Engraved dark-gold sigil loader drawn entirely inside Phaser
+    // Engraved cini-and-ivory sigil loader drawn entirely inside Phaser (zero passive gold)
     const sigil = this.add.graphics();
-    sigil.lineStyle(1.4, BRASS_HEX, 0.55);
+    sigil.lineStyle(1.4, TEAL_HEX, 0.78);
     sigil.strokeCircle(cx, cy - 36, 26);
-    sigil.lineStyle(1, AMBER_HEX, 0.35);
+    sigil.lineStyle(1, PARCHMENT_HEX, 0.45);
     sigil.strokeRect(cx - 17, cy - 53, 34, 34);
     sigil.beginPath();
     sigil.moveTo(cx, cy - 58);
@@ -95,34 +97,34 @@ export class BootScene extends Phaser.Scene {
     const barY = cy + 28;
 
     const frame = this.add.graphics();
-    frame.lineStyle(1, BRASS_HEX, 0.45);
+    frame.lineStyle(1, TEAL_HEX, 0.65);
     frame.strokeRect(barX - 2, barY - 2, barWidth + 4, barHeight + 4);
 
     const fill = this.add.graphics();
     const updateProgress = (value: number) => {
       fill.clear();
-      fill.fillStyle(AMBER_HEX, 0.88);
+      fill.fillStyle(TEAL_HEX, 0.95);
       fill.fillRect(barX, barY, Math.max(4, barWidth * value), barHeight);
     };
     updateProgress(0.18);
 
-    createGameText(this, cx, cy + 52, "THE SULTAN'S LEDGER", {
+    createGameText(this, cx, cy + 56, "THE SULTAN'S LEDGER", {
       fontFamily: DISPLAY_FONT,
-      fontSize: '13px',
+      fontSize: '20px',
       color: PALETTE.PARCHMENT,
-      letterSpacing: 3,
+      letterSpacing: 2,
     })
       .setOrigin(0.5)
-      .setAlpha(0.75);
+      .setAlpha(0.84);
 
-    createGameText(this, cx, cy + 74, 'Preparing the inner chamber...', {
+    createGameText(this, cx, cy + 84, 'Preparing the inner chamber...', {
       fontFamily: BODY_FONT,
       fontStyle: 'italic',
-      fontSize: '13px',
-      color: PALETTE.PARCHMENT_EDGE,
+      fontSize: '18px',
+      color: PALETTE.TEXT_MUTED,
     })
       .setOrigin(0.5)
-      .setAlpha(0.65);
+      .setAlpha(0.76);
 
     this.loadedPortraits.clear();
     const portraitKeys = new Set(NIGHT_1.visitors.map((v) => v.portraitKey));
@@ -142,12 +144,13 @@ export class BootScene extends Phaser.Scene {
       this.load.image(visitor.portraitKey, visitor.portraitUrl);
     }
 
-    // CC0 Kenney Fantasy UI Borders (1.0)
+    // CC0 chamber (Iznik tile + muqarnas arch + kafes windows), walnut desk, and aged parchment
+    this.load.image('chamber_bg', 'assets/textures/chamber_bg.png');
+    this.load.image('walnut_desk', 'assets/textures/walnut_desk.png');
+    this.load.image('parchment_bg', 'assets/textures/parchment_bg.png');
+
+    // CC0 Kenney ornate border reserved strictly for Dialogue Box & Ledger folios
     this.load.image('ui_border_ornate', 'assets/ui/panel-border-003.png');
-    this.load.image('ui_border_plaque', 'assets/ui/panel-border-029.png');
-    this.load.image('ui_border_filigree', 'assets/ui/panel-border-000.png');
-    this.load.image('ui_border_compact', 'assets/ui/panel-border-030.png');
-    this.load.image('ui_divider_ornate', 'assets/ui/divider-000.png');
     this.load.image('ui_divider_filigree', 'assets/ui/divider-004.png');
 
     // CC BY 3.0 game-icons.net transparent white SVGs (tinted to Ottoman palette at runtime)

@@ -179,6 +179,14 @@ export interface CanConfrontResult {
   mode: ConfrontMode;
 }
 
+export interface CanApplyVerdictResult {
+  allowed: boolean;
+  inspectedCount: number;
+  requiredCount: number;
+  remaining: number;
+  reason?: 'GAME_OVER' | 'NEEDS_INSPECTION';
+}
+
 export interface ConfrontResult {
   performed: boolean;
   mode: ConfrontMode;
@@ -189,7 +197,7 @@ export interface ConfrontResult {
 
 export interface ApplyVerdictResult {
   accepted: boolean;
-  reason?: 'GAME_OVER';
+  reason?: 'GAME_OVER' | 'NEEDS_INSPECTION';
   visitorId: VisitorId;
   role: VisitorRole;
   verdict: Verdict;

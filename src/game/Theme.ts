@@ -4,39 +4,49 @@ import type { PortraitFraming } from '../engine/types';
 export const GAME_WIDTH = 540;
 export const GAME_HEIGHT = 960;
 
-export const DISPLAY_FONT = '"Cinzel", Georgia, serif';
+export const DISPLAY_FONT = '"Cormorant Garamond", Georgia, serif';
 export const BODY_FONT = '"EB Garamond", Georgia, serif';
 
 export const PALETTE = {
-  SHADOW: '#0D0A0B',
-  MAHOGANY: '#241614',
-  AMBER: '#E3A43B',
-  RUBY: '#7A181F',
-  POISON: '#2E5E4E',
-  PARCHMENT: '#D6C29C',
-  STONE_DARK: '#151011',
-  STONE_MID: '#2A201D',
-  BRASS: '#A97E3B',
-  INK_DARK: '#1B110D',
-  INK_FADED: '#4A3828',
-  PARCHMENT_EDGE: '#B59B70',
-  WALNUT_LIGHT: '#422820',
+  SHADOW: '#0E0B10',
+  SURFACE: '#16121A',
+  MAHOGANY: '#16121A',
+  TEAL: '#1F5F6B',
+  POISON: '#1F5F6B',
+  RUBY: '#6E1E2A',
+  GOLD: '#C9A45C',
+  AMBER: '#C9A45C',
+  BRASS: '#C9A45C',
+  PARCHMENT: '#EFE3C8',
+  TEXT_MUTED: '#B5AA9A',
+  PARCHMENT_EDGE: '#B5AA9A',
+  STONE_DARK: '#141018',
+  STONE_MID: '#27212D',
+  SLATE_BORDER: '#4D4756',
+  INK_DARK: '#1A1318',
+  INK_FADED: '#4A3D36',
+  WALNUT_LIGHT: '#362A30',
 } as const;
 
-export const SHADOW_HEX = 0x0d0a0b;
-export const MAHOGANY_HEX = 0x241614;
-export const AMBER_HEX = 0xe3a43b;
-export const RUBY_HEX = 0x7a181f;
-export const POISON_HEX = 0x2e5e4e;
-export const PARCHMENT_HEX = 0xd6c29c;
-export const STONE_DARK_HEX = 0x151011;
-export const STONE_MID_HEX = 0x2a201d;
-export const BRASS_HEX = 0xa97e3b;
-export const INK_DARK_HEX = 0x1b110d;
-export const INK_FADED_HEX = 0x4a3828;
-export const PARCHMENT_EDGE_HEX = 0xb59b70;
-export const WALNUT_LIGHT_HEX = 0x422820;
-export const VEIL_HEX = 0x050304;
+export const SHADOW_HEX = 0x0e0b10;
+export const SURFACE_HEX = 0x16121a;
+export const MAHOGANY_HEX = 0x16121a;
+export const TEAL_HEX = 0x1f5f6b;
+export const POISON_HEX = 0x1f5f6b;
+export const RUBY_HEX = 0x6e1e2a;
+export const GOLD_HEX = 0xc9a45c;
+export const AMBER_HEX = 0xc9a45c;
+export const BRASS_HEX = 0xc9a45c;
+export const PARCHMENT_HEX = 0xefe3c8;
+export const TEXT_MUTED_HEX = 0xb5aa9a;
+export const PARCHMENT_EDGE_HEX = 0xb5aa9a;
+export const STONE_DARK_HEX = 0x141018;
+export const STONE_MID_HEX = 0x27212d;
+export const SLATE_BORDER_HEX = 0x4d4756;
+export const INK_DARK_HEX = 0x1a1318;
+export const INK_FADED_HEX = 0x4a3d36;
+export const WALNUT_LIGHT_HEX = 0x362a30;
+export const VEIL_HEX = 0x0e0b10;
 
 export interface Rect {
   x: number;
@@ -60,8 +70,8 @@ export interface PortraitPlacement {
 
 export const HEADER_BAND = { y: 0, height: 66 } as const;
 export const ARCH_RECT: Rect = { x: 82, y: 72, width: 376, height: 426 } as const;
-export const DIALOGUE_BAND: Rect = { x: 24, y: 506, width: 492, height: 112 } as const;
-export const ACTION_BAND: Rect = { x: 24, y: 626, width: 492, height: 154 } as const;
+export const DIALOGUE_BAND: Rect = { x: 16, y: 500, width: 508, height: 125 } as const;
+export const ACTION_BAND: Rect = { x: 16, y: 628, width: 508, height: 156 } as const;
 export const DESK_BAND = { y: 788, height: 172 } as const;
 
 export const DEFAULT_PORTRAIT_FRAMING: PortraitFraming = {

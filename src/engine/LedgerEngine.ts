@@ -1,6 +1,7 @@
 import type {
   ApplyVerdictResult,
   AskQuestionResult,
+  CanApplyVerdictResult,
   CanConfrontResult,
   ConfrontResult,
   CrossCheckTargetId,
@@ -18,6 +19,7 @@ import type {
 } from './types';
 
 export const MAX_QUESTIONS_PER_VISITOR = 2;
+export const MIN_ZONES_FOR_VERDICT = 2;
 export const MAX_TENSION_LEVEL = 3;
 export const UNREST_OVERTHROW_THRESHOLD = 2;
 export const THREAT_AMBUSH_THRESHOLD = 2;
@@ -382,6 +384,38 @@ export class LedgerEngine {
     };
   }
 
+  canApplyVerdict(): CanApplyVerdictResult {
+    const inspectedCount = this.state.currentInteraction.revealedZones.length;
+    const remaining = Math.max(0, MIN_ZONES_FOR_VERDICT - inspectedCount);
+
+    if (this.state.isGameOver) {
+      return {
+        allowed: false,
+        inspectedCount,
+        requiredCount: MIN_ZONES_FOR_VERDICT,
+        remaining,
+        reason: 'GAME_OVER',
+      };
+    }
+
+    if (inspectedCount < MIN_ZONES_FOR_VERDICT) {
+      return {
+        allowed: false,
+        inspectedCount,
+        requiredCount: MIN_ZONES_FOR_VERDICT,
+        remaining,
+        reason: 'NEEDS_INSPECTION',
+      };
+    }
+
+    return {
+      allowed: true,
+      inspectedCount,
+      requiredCount: MIN_ZONES_FOR_VERDICT,
+      remaining: 0,
+    };
+  }
+
   applyVerdict(verdict: Verdict): ApplyVerdictResult {
     const visitor = this.getCurrentVisitor();
     if (this.state.isGameOver) {
@@ -398,6 +432,25 @@ export class LedgerEngine {
         caughtAssassin: false,
         isGameOver: true,
         ending: this.state.ending,
+        masterInquisitor: this.state.masterInquisitor,
+        advancedToVisitorId: null,
+      };
+    }
+
+    if (this.state.currentInteraction.revealedZones.length < MIN_ZONES_FOR_VERDICT) {
+      return {
+        accepted: false,
+        reason: 'NEEDS_INSPECTION',
+        visitorId: visitor.id,
+        role: visitor.role,
+        verdict,
+        stampKey: null,
+        noteKey: null,
+        unrestDelta: 0,
+        threatDelta: 0,
+        caughtAssassin: false,
+        isGameOver: false,
+        ending: null,
         masterInquisitor: this.state.masterInquisitor,
         advancedToVisitorId: null,
       };

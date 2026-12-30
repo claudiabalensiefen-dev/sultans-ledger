@@ -32,7 +32,7 @@ export const NIGHT_1: NightData = {
       videoStates: {},
       portraitFraming: {
         originX: 0.5,
-        originY: 0.5,
+        originY: 0.65,
         scaleMultiplier: 1.0,
       },
       ledgerEntryId: 'ledger_leyla',
@@ -65,8 +65,8 @@ export const NIGHT_1: NightData = {
       zones: [
         {
           id: 'eyes',
-          x: 0.5,
-          y: 0.25,
+          x: 0.51,
+          y: 0.22,
           radius: 0.13,
           holdMs: 450,
           isClue: false,
@@ -74,8 +74,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'neck',
-          x: 0.5,
-          y: 0.48,
+          x: 0.51,
+          y: 0.38,
           radius: 0.13,
           holdMs: 450,
           isClue: false,
@@ -83,8 +83,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'hands',
-          x: 0.5,
-          y: 0.76,
+          x: 0.55,
+          y: 0.89,
           radius: 0.13,
           holdMs: 450,
           isClue: true,
@@ -92,8 +92,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'sleeve_trim',
-          x: 0.24,
-          y: 0.6,
+          x: 0.33,
+          y: 0.88,
           radius: 0.13,
           holdMs: 450,
           isClue: true,
@@ -164,8 +164,8 @@ export const NIGHT_1: NightData = {
       zones: [
         {
           id: 'eyes',
-          x: 0.5,
-          y: 0.25,
+          x: 0.52,
+          y: 0.22,
           radius: 0.13,
           holdMs: 450,
           isClue: false,
@@ -173,8 +173,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'neck',
-          x: 0.5,
-          y: 0.48,
+          x: 0.59,
+          y: 0.29,
           radius: 0.13,
           holdMs: 450,
           isClue: false,
@@ -182,8 +182,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'hands',
-          x: 0.5,
-          y: 0.76,
+          x: 0.54,
+          y: 0.93,
           radius: 0.13,
           holdMs: 450,
           isClue: false,
@@ -191,8 +191,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'sleeve_trim',
-          x: 0.24,
-          y: 0.6,
+          x: 0.26,
+          y: 0.91,
           radius: 0.13,
           holdMs: 450,
           isClue: false,
@@ -230,7 +230,7 @@ export const NIGHT_1: NightData = {
       videoStates: {},
       portraitFraming: {
         originX: 0.5,
-        originY: 0.5,
+        originY: 0.65,
         scaleMultiplier: 1.0,
       },
       ledgerEntryId: 'ledger_mihrimah',
@@ -264,7 +264,7 @@ export const NIGHT_1: NightData = {
         {
           id: 'eyes',
           x: 0.5,
-          y: 0.25,
+          y: 0.23,
           radius: 0.13,
           holdMs: 450,
           isClue: false,
@@ -272,8 +272,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'neck',
-          x: 0.5,
-          y: 0.48,
+          x: 0.52,
+          y: 0.42,
           radius: 0.13,
           holdMs: 450,
           isClue: false,
@@ -281,8 +281,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'hands',
-          x: 0.5,
-          y: 0.76,
+          x: 0.53,
+          y: 0.86,
           radius: 0.13,
           holdMs: 450,
           isClue: false,
@@ -290,8 +290,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'sleeve_trim',
-          x: 0.24,
-          y: 0.6,
+          x: 0.21,
+          y: 0.86,
           radius: 0.13,
           holdMs: 450,
           isClue: true,
@@ -362,8 +362,8 @@ export const NIGHT_1: NightData = {
       zones: [
         {
           id: 'eyes',
-          x: 0.52,
-          y: 0.28,
+          x: 0.51,
+          y: 0.29,
           radius: 0.13,
           holdMs: 450,
           isClue: true,
@@ -371,8 +371,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'neck',
-          x: 0.55,
-          y: 0.55,
+          x: 0.54,
+          y: 0.59,
           radius: 0.13,
           holdMs: 450,
           isClue: true,
@@ -380,8 +380,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'hands',
-          x: 0.45,
-          y: 0.85,
+          x: 0.42,
+          y: 0.92,
           radius: 0.13,
           holdMs: 450,
           isClue: true,
@@ -389,8 +389,8 @@ export const NIGHT_1: NightData = {
         },
         {
           id: 'sleeve_trim',
-          x: 0.21,
-          y: 0.66,
+          x: 0.22,
+          y: 0.86,
           radius: 0.13,
           holdMs: 450,
           isClue: false,

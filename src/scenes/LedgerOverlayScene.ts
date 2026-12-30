@@ -1,20 +1,22 @@
 import Phaser from 'phaser';
 import { LedgerEngine } from '../engine/LedgerEngine';
 import type { CrossCheckTargetId, Language } from '../engine/types';
-import { t } from '../data/locales';
+import { t, toLocaleUpper } from '../data/locales';
 import { NIGHT_1 } from '../data/nights/night1';
 import { soundEngine } from '../audio/SoundEngine';
 import {
-  AMBER_HEX,
   BODY_FONT,
   DISPLAY_FONT,
   GAME_HEIGHT,
   GAME_WIDTH,
-  INK_DARK_HEX,
+  GOLD_HEX,
   INK_FADED_HEX,
   PALETTE,
+  PARCHMENT_HEX,
   RUBY_HEX,
-  VEIL_HEX,
+  SHADOW_HEX,
+  SURFACE_HEX,
+  TEAL_HEX,
   addSymmetricDivider,
   addUiFrame,
   createGameText,
@@ -26,7 +28,7 @@ interface EntryRowUI {
   targetId: CrossCheckTargetId;
   container: Phaser.GameObjects.Container;
   bg: Phaser.GameObjects.Graphics;
-  frame: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Graphics;
+  frame: Phaser.GameObjects.Graphics;
   markGraphics: Phaser.GameObjects.Graphics;
   markSeal: Phaser.GameObjects.Image | null;
   markCheck: Phaser.GameObjects.Graphics;
@@ -50,11 +52,11 @@ export class LedgerOverlayScene extends Phaser.Scene {
   private langBg!: Phaser.GameObjects.Graphics;
 
   private tabLedgerBg!: Phaser.GameObjects.Graphics;
-  private tabLedgerFrame!: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Graphics;
+  private tabLedgerFrame!: Phaser.GameObjects.Graphics;
   private tabLedgerText!: Phaser.GameObjects.Text;
   private tabLedgerIcon: Phaser.GameObjects.Image | null = null;
   private tabSpyBg!: Phaser.GameObjects.Graphics;
-  private tabSpyFrame!: Phaser.GameObjects.NineSlice | Phaser.GameObjects.Graphics;
+  private tabSpyFrame!: Phaser.GameObjects.Graphics;
   private tabSpyText!: Phaser.GameObjects.Text;
   private tabSpyIcon: Phaser.GameObjects.Image | null = null;
   private tabDots!: Phaser.GameObjects.Graphics;
@@ -87,7 +89,7 @@ export class LedgerOverlayScene extends Phaser.Scene {
 
     // Dark input-absorbing backdrop so zero clicks leak to ChamberScene
     this.add
-      .rectangle(GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5, GAME_WIDTH, GAME_HEIGHT, VEIL_HEX, 0.78)
+      .rectangle(GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5, GAME_WIDTH, GAME_HEIGHT, SHADOW_HEX, 0.82)
       .setInteractive();
 
     // Physical aged parchment folio (492x888 centered at 270, 480)
@@ -96,84 +98,88 @@ export class LedgerOverlayScene extends Phaser.Scene {
       .setInteractive();
     void parchment;
 
-    // Ornate Kenney CC0 inner folio frame
+    // Ornate outer folio frame (preserved per Step 5 rule: ornate ONLY on dialogue box & ledger)
     addUiFrame(this, GAME_WIDTH * 0.5, GAME_HEIGHT * 0.5, 468, 864, 'ui_border_ornate', 16, INK_FADED_HEX, 0.58, 1);
 
-    // Top folio header bar (y: 64..108)
-    this.titleText = createGameText(this, 52, 74, '', {
+    // Top folio header bar (y: 64..102; cleared past top-left corner knot x: 36..56, y: 48..68)
+    this.titleText = createGameText(this, 62, 82, '', {
       fontFamily: DISPLAY_FONT,
       fontStyle: 'bold',
-      fontSize: '17px',
+      fontSize: '20px',
       color: PALETTE.INK_DARK,
-      letterSpacing: 1.5,
-    }).setDepth(3);
+      letterSpacing: 0.6,
+    })
+      .setOrigin(0, 0.5)
+      .setDepth(3);
 
-    // Compact EN | TR toggle inside folio header (x: 336..402, y: 68..96)
+    // Clean EN | TR clickable pill inside folio header (x: 312..392, y: 67..97, 80x30)
     this.langBg = this.add.graphics().setDepth(2);
-    addUiFrame(this, 369, 82, 66, 28, 'ui_border_compact', 10, INK_FADED_HEX, 0.72, 3);
-    this.enText = createGameText(this, 353, 82, 'EN', {
+    this.enText = createGameText(this, 333, 82, 'EN', {
       fontFamily: DISPLAY_FONT,
-      fontSize: '10px',
-      color: PALETTE.INK_DARK,
+      fontSize: '18px',
+      color: PALETTE.GOLD,
     })
       .setOrigin(0.5)
       .setDepth(4);
-    this.trText = createGameText(this, 385, 82, 'TR', {
+    this.trText = createGameText(this, 371, 82, 'TR', {
       fontFamily: DISPLAY_FONT,
-      fontSize: '10px',
-      color: PALETTE.INK_FADED,
+      fontSize: '18px',
+      color: PALETTE.PARCHMENT,
     })
       .setOrigin(0.5)
+      .setAlpha(0.72)
       .setDepth(4);
-    createGameText(this, 369, 81, '|', {
+    createGameText(this, 352, 81, '|', {
       fontFamily: DISPLAY_FONT,
-      fontSize: '10px',
-      color: PALETTE.INK_FADED,
+      fontSize: '18px',
+      color: PALETTE.GOLD,
     })
       .setOrigin(0.5)
+      .setAlpha(0.55)
       .setDepth(4);
 
     this.add
-      .zone(353, 82, 32, 28)
+      .zone(333, 82, 40, 30)
       .setInteractive({ useHandCursor: true })
       .setDepth(5)
       .on('pointerdown', () => this.switchLanguage('en'));
     this.add
-      .zone(385, 82, 32, 28)
+      .zone(371, 82, 40, 30)
       .setInteractive({ useHandCursor: true })
       .setDepth(5)
       .on('pointerdown', () => this.switchLanguage('tr'));
 
-    // Close wax/brass RETURN button (x: 410..492, y: 68..96)
+    // Clickable bordo/gold RETURN button (x: 400..488, y: 67..97, 88x30, clean hairline)
     const closeBg = this.add.graphics().setDepth(2);
     closeBg.fillStyle(RUBY_HEX, 0.96);
-    closeBg.fillRoundedRect(410, 68, 82, 28, 3);
-    addUiFrame(this, 451, 82, 82, 28, 'ui_border_compact', 10, AMBER_HEX, 0.9, 3);
+    closeBg.fillRoundedRect(400, 67, 88, 30, 3);
+    closeBg.lineStyle(1.3, GOLD_HEX, 0.95);
+    closeBg.strokeRoundedRect(400, 67, 88, 30, 3);
 
-    this.closeText = createGameText(this, 451, 82, '', {
+    this.closeText = createGameText(this, 444, 82, '', {
       fontFamily: DISPLAY_FONT,
       fontStyle: 'bold',
-      fontSize: '10.5px',
-      color: '#F3D695',
-      letterSpacing: 1,
+      fontSize: '18px',
+      color: PALETTE.PARCHMENT,
+      letterSpacing: 0.6,
     })
       .setOrigin(0.5)
       .setDepth(4);
 
     this.add
-      .zone(451, 82, 82, 32)
+      .zone(444, 82, 88, 32)
       .setInteractive({ useHandCursor: true })
       .setDepth(5)
       .on('pointerdown', () => this.closeOverlay());
 
-    // Kenney sepia filigree header divider
-    addSymmetricDivider(this, GAME_WIDTH * 0.5, 106, 444, 'ui_divider_filigree', INK_FADED_HEX, 0.62, 2, 10);
+    // Folio filigree header divider
+    addSymmetricDivider(this, GAME_WIDTH * 0.5, 107, 440, 'ui_divider_filigree', INK_FADED_HEX, 0.62, 2, 10);
 
-    // Contextual feedback hint line (y: 112..140)
-    this.hintText = createGameText(this, GAME_WIDTH * 0.5, 125, '', {
+    // Contextual feedback hint line (y: 112..142)
+    this.hintText = createGameText(this, GAME_WIDTH * 0.5, 126, '', {
       fontFamily: BODY_FONT,
       fontStyle: 'italic',
-      fontSize: '13.5px',
+      fontSize: '18px',
       color: PALETTE.INK_FADED,
       align: 'center',
       wordWrap: { width: 432 },
@@ -181,43 +187,43 @@ export class LedgerOverlayScene extends Phaser.Scene {
       .setOrigin(0.5)
       .setDepth(3);
 
-    // Stitched parchment tabs (y: 148..190)
+    // Clickable cini/surface tabs with clean hairline gold borders (y: 146..184, h: 38)
     this.tabLedgerBg = this.add.graphics().setDepth(2);
-    this.tabLedgerFrame = addUiFrame(this, 156, 169, 216, 42, 'ui_border_compact', 12, INK_DARK_HEX, 0.85, 3);
+    this.tabLedgerFrame = this.add.graphics().setDepth(3);
     this.tabLedgerIcon = this.textures.exists('icon_ledger')
-      ? this.add.image(68, 169, 'icon_ledger').setDisplaySize(16, 16).setTint(INK_FADED_HEX).setDepth(4)
+      ? this.add.image(68, 165, 'icon_ledger').setDisplaySize(16, 16).setTint(GOLD_HEX).setDepth(4)
       : null;
-    this.tabLedgerText = createGameText(this, 164, 169, '', {
+    this.tabLedgerText = createGameText(this, 166, 165, '', {
       fontFamily: DISPLAY_FONT,
       fontStyle: 'bold',
-      fontSize: '11px',
-      color: PALETTE.INK_DARK,
-      letterSpacing: 0.7,
+      fontSize: '18px',
+      color: PALETTE.PARCHMENT,
+      letterSpacing: 0.2,
     })
       .setOrigin(0.5)
       .setDepth(4);
     this.add
-      .zone(156, 169, 216, 42)
+      .zone(159, 165, 214, 38)
       .setInteractive({ useHandCursor: true })
       .setDepth(5)
       .on('pointerdown', () => this.switchTab('LEDGER'));
 
     this.tabSpyBg = this.add.graphics().setDepth(2);
-    this.tabSpyFrame = addUiFrame(this, 384, 169, 216, 42, 'ui_border_compact', 12, INK_FADED_HEX, 0.68, 3);
+    this.tabSpyFrame = this.add.graphics().setDepth(3);
     this.tabSpyIcon = this.textures.exists('icon_spy_report')
-      ? this.add.image(296, 169, 'icon_spy_report').setDisplaySize(16, 16).setTint(INK_FADED_HEX).setDepth(4)
+      ? this.add.image(290, 165, 'icon_spy_report').setDisplaySize(16, 16).setTint(GOLD_HEX).setDepth(4)
       : null;
-    this.tabSpyText = createGameText(this, 392, 169, '', {
+    this.tabSpyText = createGameText(this, 388, 165, '', {
       fontFamily: DISPLAY_FONT,
       fontStyle: 'bold',
-      fontSize: '11px',
-      color: PALETTE.INK_FADED,
-      letterSpacing: 0.7,
+      fontSize: '18px',
+      color: PALETTE.PARCHMENT,
+      letterSpacing: 0.2,
     })
       .setOrigin(0.5)
       .setDepth(4);
     this.add
-      .zone(384, 169, 216, 42)
+      .zone(381, 165, 214, 38)
       .setInteractive({ useHandCursor: true })
       .setDepth(5)
       .on('pointerdown', () => this.switchTab('SPY'));
@@ -229,33 +235,33 @@ export class LedgerOverlayScene extends Phaser.Scene {
     this.spyRowsContainer = this.add.container(0, 0).setDepth(3);
     this.buildRows();
 
-    // Compact Lantern Notes footer (y: 676..898)
-    addSymmetricDivider(this, GAME_WIDTH * 0.5, 678, 444, 'ui_divider_filigree', INK_FADED_HEX, 0.62, 2, 10);
+    // Compact Lantern Notes footer (y: 668..896)
+    addSymmetricDivider(this, GAME_WIDTH * 0.5, 668, 440, 'ui_divider_filigree', INK_FADED_HEX, 0.62, 2, 10);
     if (this.textures.exists('icon_lantern')) {
       this.add
-        .image(58, 697, 'icon_lantern')
-        .setDisplaySize(15, 15)
-        .setTint(INK_FADED_HEX)
-        .setAlpha(0.92)
+        .image(62, 689, 'icon_lantern')
+        .setDisplaySize(16, 16)
+        .setTint(TEAL_HEX)
+        .setAlpha(0.95)
         .setDepth(3);
     }
 
-    this.obsHeaderText = createGameText(this, 72, 690, '', {
+    this.obsHeaderText = createGameText(this, 78, 678, '', {
       fontFamily: DISPLAY_FONT,
       fontStyle: 'bold',
-      fontSize: '11.5px',
-      color: PALETTE.INK_FADED,
-      letterSpacing: 1.5,
+      fontSize: '18px',
+      color: PALETTE.TEAL,
+      letterSpacing: 0.8,
     }).setDepth(3);
 
     this.obsLines = [];
     for (let i = 0; i < 4; i++) {
-      const line = createGameText(this, 52, 714 + i * 44, '', {
+      const line = createGameText(this, 52, 706 + i * 46, '', {
         fontFamily: BODY_FONT,
-        fontSize: '13.5px',
+        fontSize: '18px',
         color: PALETTE.INK_DARK,
-        wordWrap: { width: 436 },
-        lineSpacing: 1,
+        wordWrap: { width: 434 },
+        lineSpacing: 0,
       }).setDepth(3);
       this.obsLines.push(line);
     }
@@ -265,22 +271,22 @@ export class LedgerOverlayScene extends Phaser.Scene {
 
   private buildRows(): void {
     const night = this.engine.getNight();
-    const rowX = 48;
-    const rowW = 444;
+    const rowX = 52;
+    const rowW = 436;
 
-    // 4 Chamber Ledger rows (y: 204..642)
+    // 4 Chamber Ledger rows (y: 194..658)
     this.ledgerRows = night.visitors.map((visitor, idx) => {
-      const rowH = 102;
-      const ry = 204 + idx * (rowH + 10);
+      const rowH = 110;
+      const ry = 194 + idx * (rowH + 8);
       const ui = this.createRow(visitor.ledgerEntryId, rowX, ry, rowW, rowH);
       this.ledgerRowsContainer.add(ui.container);
       return ui;
     });
 
-    // 3 Spy Report rows (y: 204..592)
+    // 3 Spy Report rows (y: 194..608)
     this.spyRows = night.spyReport.map((item, idx) => {
-      const rowH = 120;
-      const ry = 204 + idx * (rowH + 14);
+      const rowH = 130;
+      const ry = 194 + idx * (rowH + 12);
       const ui = this.createRow(item.id, rowX, ry, rowW, rowH);
       this.spyRowsContainer.add(ui.container);
       return ui;
@@ -296,12 +302,7 @@ export class LedgerOverlayScene extends Phaser.Scene {
   ): EntryRowUI {
     const container = this.add.container(x, y);
     const bg = this.add.graphics();
-    const frame = this.textures.exists('ui_border_filigree')
-      ? this.add
-          .nineslice(width * 0.5, height * 0.5, 'ui_border_filigree', undefined, width, height, 16, 16, 16, 16)
-          .setTint(INK_FADED_HEX)
-          .setAlpha(0.48)
-      : this.add.graphics();
+    const frame = this.add.graphics();
     const markGraphics = this.add.graphics();
     const markSeal = this.textures.exists('icon_wax_seal')
       ? this.add
@@ -313,20 +314,20 @@ export class LedgerOverlayScene extends Phaser.Scene {
       : null;
     const markCheck = this.add.graphics();
 
-    const headerText = createGameText(this, 16, 12, '', {
+    const headerText = createGameText(this, 14, 8, '', {
       fontFamily: DISPLAY_FONT,
       fontStyle: 'bold',
-      fontSize: '12px',
+      fontSize: '18px',
       color: PALETTE.RUBY,
-      letterSpacing: 1,
+      letterSpacing: 0.6,
     });
 
-    const bodyText = createGameText(this, 16, 34, '', {
+    const bodyText = createGameText(this, 14, 33, '', {
       fontFamily: BODY_FONT,
-      fontSize: '15px',
+      fontSize: '18px',
       color: PALETTE.INK_DARK,
-      wordWrap: { width: width - 54 },
-      lineSpacing: 3,
+      wordWrap: { width: width - 44 },
+      lineSpacing: 1,
     });
 
     const hit = this.add
@@ -434,10 +435,16 @@ export class LedgerOverlayScene extends Phaser.Scene {
     this.obsHeaderText.setText(t(lang, 'ui.observations_header'));
 
     this.langBg.clear();
-    this.langBg.fillStyle(0xc8b28c, 0.92);
-    this.langBg.fillRoundedRect(336, 68, 66, 28, 3);
-    this.enText.setColor(lang === 'en' ? PALETTE.RUBY : PALETTE.INK_FADED);
-    this.trText.setColor(lang === 'tr' ? PALETTE.RUBY : PALETTE.INK_FADED);
+    this.langBg.fillStyle(SURFACE_HEX, 0.95);
+    this.langBg.fillRoundedRect(312, 67, 80, 30, 3);
+    this.langBg.lineStyle(1.2, GOLD_HEX, 0.88);
+    this.langBg.strokeRoundedRect(312, 67, 80, 30, 3);
+    this.enText
+      .setColor(lang === 'en' ? PALETTE.GOLD : PALETTE.PARCHMENT)
+      .setAlpha(lang === 'en' ? 1 : 0.72);
+    this.trText
+      .setColor(lang === 'tr' ? PALETTE.GOLD : PALETTE.PARCHMENT)
+      .setAlpha(lang === 'tr' ? 1 : 0.72);
 
     this.refreshHint();
     this.refreshTabs();
@@ -473,49 +480,39 @@ export class LedgerOverlayScene extends Phaser.Scene {
 
     const isLedger = this.activeTab === 'LEDGER';
     this.tabLedgerBg.clear();
-    this.tabLedgerBg.fillStyle(isLedger ? 0xdfd0b2 : 0xbca37a, isLedger ? 0.95 : 0.72);
-    this.tabLedgerBg.fillRoundedRect(48, 148, 216, 42, 3);
-    if (this.tabLedgerFrame instanceof Phaser.GameObjects.NineSlice) {
-      this.tabLedgerFrame
-        .setTint(isLedger ? INK_DARK_HEX : INK_FADED_HEX)
-        .setAlpha(isLedger ? 0.88 : 0.56);
-    } else {
-      this.tabLedgerFrame.clear();
-      this.tabLedgerFrame.lineStyle(isLedger ? 1.5 : 1, isLedger ? INK_DARK_HEX : INK_FADED_HEX, 0.65);
-      this.tabLedgerFrame.strokeRoundedRect(48, 148, 216, 42, 3);
-    }
+    this.tabLedgerBg.fillStyle(isLedger ? TEAL_HEX : SURFACE_HEX, isLedger ? 0.96 : 0.84);
+    this.tabLedgerBg.fillRoundedRect(52, 146, 214, 38, 3);
+    this.tabLedgerFrame.clear();
+    this.tabLedgerFrame.lineStyle(isLedger ? 1.5 : 1.1, GOLD_HEX, isLedger ? 0.95 : 0.62);
+    this.tabLedgerFrame.strokeRoundedRect(52, 146, 214, 38, 3);
     if (this.tabLedgerIcon) {
       this.tabLedgerIcon
-        .setTint(isLedger ? RUBY_HEX : INK_FADED_HEX)
-        .setAlpha(isLedger ? 0.95 : 0.68);
+        .setTint(GOLD_HEX)
+        .setAlpha(isLedger ? 0.96 : 0.72);
     }
-    this.tabLedgerText.setColor(isLedger ? PALETTE.INK_DARK : PALETTE.INK_FADED);
+    this.tabLedgerText.setColor(PALETTE.PARCHMENT).setAlpha(isLedger ? 1 : 0.78);
 
     this.tabSpyBg.clear();
-    this.tabSpyBg.fillStyle(!isLedger ? 0xdfd0b2 : 0xbca37a, !isLedger ? 0.95 : 0.72);
-    this.tabSpyBg.fillRoundedRect(276, 148, 216, 42, 3);
-    if (this.tabSpyFrame instanceof Phaser.GameObjects.NineSlice) {
-      this.tabSpyFrame
-        .setTint(!isLedger ? INK_DARK_HEX : INK_FADED_HEX)
-        .setAlpha(!isLedger ? 0.88 : 0.56);
-    } else {
-      this.tabSpyFrame.clear();
-      this.tabSpyFrame.lineStyle(!isLedger ? 1.5 : 1, !isLedger ? INK_DARK_HEX : INK_FADED_HEX, 0.65);
-      this.tabSpyFrame.strokeRoundedRect(276, 148, 216, 42, 3);
-    }
+    this.tabSpyBg.fillStyle(!isLedger ? TEAL_HEX : SURFACE_HEX, !isLedger ? 0.96 : 0.84);
+    this.tabSpyBg.fillRoundedRect(274, 146, 214, 38, 3);
+    this.tabSpyFrame.clear();
+    this.tabSpyFrame.lineStyle(!isLedger ? 1.5 : 1.1, GOLD_HEX, !isLedger ? 0.95 : 0.62);
+    this.tabSpyFrame.strokeRoundedRect(274, 146, 214, 38, 3);
     if (this.tabSpyIcon) {
       this.tabSpyIcon
-        .setTint(!isLedger ? RUBY_HEX : INK_FADED_HEX)
-        .setAlpha(!isLedger ? 0.95 : 0.68);
+        .setTint(GOLD_HEX)
+        .setAlpha(!isLedger ? 0.96 : 0.72);
     }
-    this.tabSpyText.setColor(!isLedger ? PALETTE.INK_DARK : PALETTE.INK_FADED);
+    this.tabSpyText.setColor(PALETTE.PARCHMENT).setAlpha(!isLedger ? 1 : 0.78);
 
     this.tabDots.clear();
     if (markedId) {
       const markedOnLedger = markedId.startsWith('ledger_');
-      const dotX = markedOnLedger ? 250 : 478;
+      const dotX = markedOnLedger ? 256 : 478;
       this.tabDots.fillStyle(RUBY_HEX, 1);
-      this.tabDots.fillCircle(dotX, 160, 5);
+      this.tabDots.fillCircle(dotX, 156, 5);
+      this.tabDots.lineStyle(1, PARCHMENT_HEX, 0.95);
+      this.tabDots.strokeCircle(dotX, 156, 5);
     }
 
     this.ledgerRowsContainer.setVisible(isLedger);
@@ -531,7 +528,7 @@ export class LedgerOverlayScene extends Phaser.Scene {
     this.ledgerRows.forEach((row, idx) => {
       const visitor = night.visitors[idx];
       const isMarked = markedId === row.targetId;
-      row.headerText.setText(t(lang, visitor.nameKey).toUpperCase());
+      row.headerText.setText(toLocaleUpper(t(lang, visitor.nameKey), lang));
       row.bodyText.setText(t(lang, visitor.ledgerRecordKey));
       this.paintRowFrame(row, isMarked);
     });
@@ -547,18 +544,12 @@ export class LedgerOverlayScene extends Phaser.Scene {
 
   private paintRowFrame(row: EntryRowUI, isMarked: boolean): void {
     row.bg.clear();
-    row.bg.fillStyle(isMarked ? 0xd9bfab : 0xcfb990, isMarked ? 0.92 : 0.72);
+    row.bg.fillStyle(isMarked ? 0xd8bcb4 : 0xefe3c8, isMarked ? 0.85 : 0.38);
     row.bg.fillRoundedRect(0, 0, row.width, row.height, 4);
 
-    if (row.frame instanceof Phaser.GameObjects.NineSlice) {
-      row.frame
-        .setTint(isMarked ? RUBY_HEX : INK_FADED_HEX)
-        .setAlpha(isMarked ? 0.92 : 0.48);
-    } else {
-      row.frame.clear();
-      row.frame.lineStyle(isMarked ? 2.2 : 1, isMarked ? RUBY_HEX : INK_FADED_HEX, isMarked ? 0.92 : 0.42);
-      row.frame.strokeRoundedRect(0, 0, row.width, row.height, 4);
-    }
+    row.frame.clear();
+    row.frame.lineStyle(isMarked ? 2.0 : 1.0, isMarked ? RUBY_HEX : INK_FADED_HEX, isMarked ? 0.92 : 0.52);
+    row.frame.strokeRoundedRect(0, 0, row.width, row.height, 4);
 
     row.markGraphics.clear();
     row.markCheck.clear();
@@ -566,7 +557,7 @@ export class LedgerOverlayScene extends Phaser.Scene {
       row.markSeal.setVisible(isMarked);
     }
     if (isMarked) {
-      // Bold red-ink underline & wax seal stamp mark
+      // Bold red-ink underline & wax seal stamp mark (zero passive gold)
       row.markGraphics.lineStyle(2.6, RUBY_HEX, 0.88);
       row.markGraphics.lineBetween(14, row.height - 14, row.width - 38, row.height - 14);
       row.markGraphics.lineStyle(1.4, RUBY_HEX, 0.52);
@@ -577,10 +568,10 @@ export class LedgerOverlayScene extends Phaser.Scene {
       if (!row.markSeal) {
         row.markGraphics.fillStyle(RUBY_HEX, 0.96);
         row.markGraphics.fillCircle(cx, cy, 12);
-        row.markGraphics.lineStyle(1.2, AMBER_HEX, 0.9);
+        row.markGraphics.lineStyle(1.2, PARCHMENT_HEX, 0.9);
         row.markGraphics.strokeCircle(cx, cy, 12);
       }
-      row.markCheck.lineStyle(2.2, 0xf6de9f, 1);
+      row.markCheck.lineStyle(2.2, PARCHMENT_HEX, 1);
       row.markCheck.beginPath();
       row.markCheck.moveTo(cx - 5, cy);
       row.markCheck.lineTo(cx - 1, cy + 4);
